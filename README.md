@@ -10,28 +10,24 @@
 
 [下载安装](https://github.com/newsun-boki/GGBond_Pet/releases/tag/v1.1.1) · [安装排错](docs/INSTALL.md) · [更新记录](CHANGELOG.md) · [English](README.en.md)
 
-<p align="center"><img src="docs/friends-preview.webp" alt="Hello Kitty 和奶蛙在键盘后跟随鼠标、连续打字" width="840"></p>
-
 本项目基于 **[qianyiai/kurocat](https://github.com/qianyiai/kurocat) 4.7.0** 二次开发，尤其参考了“大肥鱼”的分层角色设计。桌面框架、输入监听、键盘鼠标、角色系统等来自 KuroCat；保留原作者与贡献者的 MIT 署名，完整来源见 [NOTICE.md](NOTICE.md)。这是独立维护的非官方同人项目。
 
 ## 皮肤列表
 
-桌面版共 **10 款内置皮肤**。右键桌宠或点击菜单栏/托盘图标切换。
+共 **10 款皮肤**。右键桌宠或点击菜单栏/托盘图标切换。
 
-| 皮肤 | 本项目版本 | 交互说明 |
-| --- | --- | --- |
-| 🎀 Hello Kitty | **v1.1.1 新增** | 逐键移动、握鼠、连击计数/举手/特效；眼神和头部跟随鼠标 |
-| 🐸 奶蛙 | **v1.1.1 新增** | 黄色连体轮廓、绿色小圆眼、细嘴和大肚子；支持上述新角色交互 |
-| 🐷 猪猪侠 | v1.0.0 加入，v1.1.1 更新 | 逐键移动、握鼠、连击专属表情和庆祝；新增头部跟随鼠标 |
-| 🐳 大肥鱼 | 保留上游 | 沿用 KuroCat 的大肥鱼交互 |
-| 🐈‍⬛ 小黑猫 | 保留上游 | 沿用 KuroCat 猫咪交互 |
-| 🐱 布偶猫 | 保留上游 | 沿用 KuroCat 猫咪交互 |
-| 🐈 大橘猫 | 保留上游 | 沿用 KuroCat 猫咪交互 |
-| 🐱 三花猫 | 保留上游 | 沿用 KuroCat 猫咪交互 |
-| 🐄 奶牛猫 | 保留上游 | 沿用 KuroCat 猫咪交互 |
-| 🐱 暹罗猫 | 保留上游 | 沿用 KuroCat 猫咪交互 |
-
-“**看向鼠标**”开关适用于 Hello Kitty、奶蛙和猪猪侠，关闭后平稳回正，选择会保存。两款新角色目前使用同一张基础表情贴图，通过眼神/头部变形、举手、棒棒糖和粒子表现连击；猪猪侠另有笑脸、墨镜和惊讶表情。
+| 皮肤 | 动图预览 |
+| --- | --- |
+| Hello Kitty | <img src="docs/skins/hellokitty.gif" alt="Hello Kitty" width="260"> |
+| 奶蛙 | <img src="docs/skins/naiwa.gif" alt="奶蛙" width="260"> |
+| 猪猪侠 | <img src="docs/skins/ggbond.gif" alt="猪猪侠" width="260"> |
+| 大肥鱼 | <img src="docs/skins/dafeiyu.gif" alt="大肥鱼" width="260"> |
+| 小黑猫 | <img src="docs/skins/black.gif" alt="小黑猫" width="260"> |
+| 布偶猫 | <img src="docs/skins/ragdoll.gif" alt="布偶猫" width="260"> |
+| 大橘猫 | <img src="docs/skins/orange-tabby.gif" alt="大橘猫" width="260"> |
+| 三花猫 | <img src="docs/skins/calico.gif" alt="三花猫" width="260"> |
+| 奶牛猫 | <img src="docs/skins/tuxedo.gif" alt="奶牛猫" width="260"> |
+| 暹罗猫 | <img src="docs/skins/siamese.gif" alt="暹罗猫" width="260"> |
 
 ## 下载
 

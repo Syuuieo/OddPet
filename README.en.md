@@ -6,26 +6,22 @@ A transparent desktop typing companion based on **[qianyiai/kurocat](https://git
 
 [中文](README.md) · [Download v1.1.1](https://github.com/newsun-boki/GGBond_Pet/releases/tag/v1.1.1) · [Attribution](NOTICE.md) · [Asset terms](ASSET_LICENSE.md)
 
-![Hello Kitty and Naiwa typing and following the mouse](docs/friends-preview.webp)
-
 ## Included skins
 
-The desktop app includes ten skins. Switch with the pet's context menu or the menu-bar/system-tray icon.
+Ten built-in skins. Switch with the pet’s context menu or the menu-bar/system-tray icon.
 
-| Skin | Origin / version | Behavior |
-| --- | --- | --- |
-| Hello Kitty | New in v1.1.1 | Key-position hand movement, mouse grip, combo effects, cursor-following eyes/head |
-| Naiwa / 奶蛙 | New in v1.1.1 | Yellow body, small green eyes, thin mouth; same new-skin interactions |
-| GG Bond / 猪猪侠 | Added in v1.0.0, updated in v1.1.1 | Key/mouse actions, dedicated combo expressions and celebrations; new head tracking |
-| BigFish / 大肥鱼 | Retained from KuroCat | Original interaction |
-| Black cat / 小黑猫 | Retained from KuroCat | Original cat interaction |
-| Ragdoll / 布偶猫 | Retained from KuroCat | Original cat interaction |
-| Orange tabby / 大橘猫 | Retained from KuroCat | Original cat interaction |
-| Calico / 三花猫 | Retained from KuroCat | Original cat interaction |
-| Tuxedo / 奶牛猫 | Retained from KuroCat | Original cat interaction |
-| Siamese / 暹罗猫 | Retained from KuroCat | Original cat interaction |
-
-The saved **看向鼠标** switch controls tracking for the three custom characters. Hello Kitty and Naiwa currently use one base expression, animated through texture deformation and combo effects; GG Bond also includes separate smile, sunglasses and surprise artwork.
+| Skin | Preview |
+| --- | --- |
+| Hello Kitty | <img src="docs/skins/hellokitty.gif" alt="Hello Kitty" width="260"> |
+| Naiwa / 奶蛙 | <img src="docs/skins/naiwa.gif" alt="Naiwa / 奶蛙" width="260"> |
+| GG Bond / 猪猪侠 | <img src="docs/skins/ggbond.gif" alt="GG Bond / 猪猪侠" width="260"> |
+| BigFish / 大肥鱼 | <img src="docs/skins/dafeiyu.gif" alt="BigFish / 大肥鱼" width="260"> |
+| Black cat / 小黑猫 | <img src="docs/skins/black.gif" alt="Black cat / 小黑猫" width="260"> |
+| Ragdoll / 布偶猫 | <img src="docs/skins/ragdoll.gif" alt="Ragdoll / 布偶猫" width="260"> |
+| Orange tabby / 大橘猫 | <img src="docs/skins/orange-tabby.gif" alt="Orange tabby / 大橘猫" width="260"> |
+| Calico / 三花猫 | <img src="docs/skins/calico.gif" alt="Calico / 三花猫" width="260"> |
+| Tuxedo / 奶牛猫 | <img src="docs/skins/tuxedo.gif" alt="Tuxedo / 奶牛猫" width="260"> |
+| Siamese / 暹罗猫 | <img src="docs/skins/siamese.gif" alt="Siamese / 暹罗猫" width="260"> |
 
 ## Download and install
 
