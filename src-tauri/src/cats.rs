@@ -154,7 +154,7 @@ pub fn sanitize_cat_id(raw: &str) -> String {
 }
 
 pub fn builtin_cats() -> Vec<CatSkinConfig> {
-    vec![
+    let mut cats = vec![
         CatSkinConfig {
             id: "black".to_string(),
             name: "小黑猫".to_string(),
@@ -499,7 +499,12 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             accent_side_color: Some("#bb7018".to_string()),
             spots: vec![],
         },
-    ]
+    ];
+    let template = cats.iter().find(|c| c.id == "ggbond").unwrap().clone();
+    for (id,name,emoji,fur,accent,side) in [("hellokitty","Hello Kitty","🎀","#faf7f5","#f4a6c1","#b97391"),("naiwa","奶蛙","🐸","#eac943","#cfdf87","#7f934b")] {
+        let mut cat=template.clone();cat.id=id.into();cat.name=name.into();cat.emoji=Some(emoji.into());cat.fur_color=fur.into();cat.accent_color=Some(accent.into());cat.accent_side_color=Some(side.into());cats.push(cat);
+    }
+    cats
 }
 
 pub fn load_custom_cats() -> Vec<CatSkinConfig> {

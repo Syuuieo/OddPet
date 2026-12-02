@@ -16,3 +16,9 @@
 - 原有猫咪的程序绘图、其余继承代码与上游素材：保留 KuroCat MIT 版权声明，见 `NOTICE.md` 与 `docs/LICENSE-KuroCat.txt`。
 
 版权相关反馈可在仓库提交 Issue，注明涉及的文件、权利依据及期望处理方式；请勿在公开 Issue 中上传私人身份证件。
+
+## Hello Kitty 与奶蛙（Friends 版）
+
+`src/assets/friends/hellokitty.png` 和 `src/assets/friends/naiwa-v2.png` 是通过内置 image_gen 制作的同人角色贴图。Hello Kitty 的角色名称、形象和商标属于 Sanrio 及相关权利人；奶蛙按用户提供的表情包参考图制作，其原始角色/图片权利不由本项目授予。二者均非官方模型、官方授权产品，均不按根目录 MIT 许可单独授权复用。
+
+最终提示词记录在 `art-source/friends-prompts.json`。分层遮罩和网格坐标由项目代码定义，未复制其他桌宠项目的 Hello Kitty 或奶蛙模型。

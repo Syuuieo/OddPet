@@ -1,0 +1,13 @@
+{
+  "tool": "Built-in image_gen",
+  "created": "2026-12-02",
+  "hellokitty": "A complete Hello Kitty character as a soft 3D vinyl toy desktop companion, facing forward with a very subtle top-down camera angle like sitting behind a keyboard. Canonical white cat head, two tiny black oval eyes, yellow oval nose, whiskers, no mouth, iconic red bow on viewer's right ear. Pastel pink overalls and yellow short sleeves. Full intact character, two arms hanging gently down and outwards at 25 degrees, hands are rounded white mitten paws; leave visible transparent gaps between arms and torso. Short rounded legs together. Head is big, about 50% total height, body pleasantly plump. Clean smooth toy finish, soft lighting, recognizable classic proportions, no keyboard or props. Center one character on genuine transparent background, fill 85% height with generous margins, no ground shadow, no text. This is a complete intact friendly toy, to be animated in a desktop app.",
+  "naiwa": "Use case: stylized-concept. Asset: transparent character sprite for a desktop typing pet.\nUse the three attached images as the authoritative identity references for 奶蛙 (Naiwa). Re-create THIS EXACT goofy yellow pear-shaped creature as one complete intact full-body character, facing straight toward the viewer, symmetrical neutral standing pose, arms gently down and out around 25 degrees so a small transparent gap separates each forearm from the belly.\nMatch the recognizable silhouette and face extremely closely: small rounded dome head flows seamlessly into thick sloping shoulders and a very big plump lower belly, NO neck and no separate sphere head. Yellow smooth rubbery skin, cream oval belly patch on the LOWER body. Two SMALL round green eyes on the front/sides of the face, small black pupils, subtle shine. Eyes are almost flush to the head, NOT big stalks, NOT bulging eyeballs above the head. The eyes and tiny thin horizontal closed mouth form the minimal innocent face seen in references 2 and 3. No visible nostrils, no cheeks, no giant smile, no teeth or tongue. Short thick yellow upper arms, small dark olive-brown hands and feet as in reference 1. Toy-like soft matte 3D rendering, very subtle shading, simple warm studio lighting. Keep the full figure and all extremities visible with transparent margin. No human hand, no text, no icons, no watermark, no keyboard or props, no background, actual alpha transparency. Single character only.",
+  "references": [
+    "用户提供的三张奶蛙参考图（仅用于辨识外形）"
+  ],
+  "assets": {
+    "hellokitty": "src/assets/friends/hellokitty.png",
+    "naiwa": "src/assets/friends/naiwa-v2.png"
+  }
+}

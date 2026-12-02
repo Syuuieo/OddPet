@@ -1,27 +1,57 @@
-# GGBond Pet
+# GGBond Pet · GG Bond and friends
 
-A transparent typing and mouse companion featuring GG Bond, based on **[qianyiai/kurocat](https://github.com/qianyiai/kurocat) 4.7.0**. Independently maintained, unofficial fan project.
+A transparent desktop typing companion based on **[qianyiai/kurocat](https://github.com/qianyiai/kurocat) 4.7.0**. Independently maintained, unofficial fan project, with upstream MIT attribution retained.
 
-[中文](README.md) · [Downloads](https://github.com/newsun-boki/GGBond_Pet/releases/latest) · [Attribution](NOTICE.md) · [Asset terms](ASSET_LICENSE.md)
+**v1.1.1 adds Hello Kitty and Naiwa, cursor-following eyes/head movement, and a Mac rendering performance fix.**
 
-![Typing and mouse animation](docs/preview.webp)
+[中文](README.md) · [Download v1.1.1](https://github.com/newsun-boki/GGBond_Pet/releases/tag/v1.1.1) · [Attribution](NOTICE.md) · [Asset terms](ASSET_LICENSE.md)
 
-Hands travel to actual key positions using interruptible curves, two-bone IK and PNG mesh deformation. The body follows a damped spring. One hand can grip the mouse while the other types. Combos at 10/30/60/100 trigger expressions, a lollipop and celebrations. KuroCat's keyboard, mouse, layouts, privacy detection, tray and existing characters are retained.
+![Hello Kitty and Naiwa typing and following the mouse](docs/friends-preview.webp)
 
-## Install
+## Included skins
 
-Download packages and `SHA256SUMS.txt` from [Releases](https://github.com/newsun-boki/GGBond_Pet/releases/latest). No Node.js or Rust installation is needed to run them.
+The desktop app includes ten skins. Switch with the pet's context menu or the menu-bar/system-tray icon.
 
-- **macOS:** Universal DMG/ZIP contains Apple Silicon and Intel. Drag `KuroCat-GGBond.app` to Applications and enable Accessibility/Input Monitoring. Keep “始终置顶显示” enabled for fullscreen overlays. Packages are ad-hoc signed, not notarized; use [Apple's per-app approval](https://support.apple.com/102445) if blocked.
-- **Windows 10/11 x64:** NSIS installer or portable ZIP; WebView2 Runtime required. Packages are unsigned.
-- **Linux amd64/arm64:** DEB/AppImage built on Ubuntu 22.04. Prefer X11; Wayland capture and distribution-specific dependencies need further testing.
-- **Browser:** Download `GGBond-Pet-preview.html` and open it locally; it receives input only from that page.
+| Skin | Origin / version | Behavior |
+| --- | --- | --- |
+| Hello Kitty | New in v1.1.1 | Key-position hand movement, mouse grip, combo effects, cursor-following eyes/head |
+| Naiwa / 奶蛙 | New in v1.1.1 | Yellow body, small green eyes, thin mouth; same new-skin interactions |
+| GG Bond / 猪猪侠 | Added in v1.0.0, updated in v1.1.1 | Key/mouse actions, dedicated combo expressions and celebrations; new head tracking |
+| BigFish / 大肥鱼 | Retained from KuroCat | Original interaction |
+| Black cat / 小黑猫 | Retained from KuroCat | Original cat interaction |
+| Ragdoll / 布偶猫 | Retained from KuroCat | Original cat interaction |
+| Orange tabby / 大橘猫 | Retained from KuroCat | Original cat interaction |
+| Calico / 三花猫 | Retained from KuroCat | Original cat interaction |
+| Tuxedo / 奶牛猫 | Retained from KuroCat | Original cat interaction |
+| Siamese / 暹罗猫 | Retained from KuroCat | Original cat interaction |
 
-Apple Silicon macOS 14 has been exercised locally, including two native fullscreen/desktop cycles. Intel, Windows and Linux packages are build-validated, not hardware-tested. Minimum deployment targets (Intel macOS 10.15 / ARM64 11) do not imply testing on those OS versions. Windows 7 is not promised.
+The saved **看向鼠标** switch controls tracking for the three custom characters. Hello Kitty and Naiwa currently use one base expression, animated through texture deformation and combo effects; GG Bond also includes separate smile, sunglasses and surprise artwork.
+
+## Download and install
+
+No Node.js or Rust installation is needed. Choose an attachment from [v1.1.1 Releases](https://github.com/newsun-boki/GGBond_Pet/releases/tag/v1.1.1), and compare it with the same release's `SHA256SUMS.txt`.
+
+- **Apple Silicon Mac:** `GGBond-Pet-v1.1.1-macos-arm64.dmg` is locally built and checked. Drag **KuroCat-Friends.app** to Applications, then grant Accessibility and Input Monitoring for input from other apps.
+- **Intel Mac / Universal:** `GGBond-Pet-v1.1.1-macos-universal.dmg` or `.zip` contains both architectures. CI build-validated; Intel has not been hardware-tested.
+- **Windows 10/11 x64:** `...-windows-x64-setup.exe` or `...-windows-x64-portable.zip`. Requires WebView2. CI build-validated, not hardware-tested; unsigned.
+- **Linux amd64/arm64:** matching DEB or AppImage. Ubuntu 22.04 build baseline, X11 preferred. CI build-validated, not hardware-tested. Wayland capture and distribution dependencies need separate verification.
+- **Browser:** download `GGBond-Pet-preview.html` and open locally; input is limited to that page.
+
+Mac packages are ad-hoc signed, not Apple-notarized. If blocked, use [Apple's per-app approval](https://support.apple.com/102445) after verifying the source. Minimum deployment targets are not a claim of testing on those OS versions.
+
+The app name changes from `KuroCat-GGBond` to `KuroCat-Friends`. The new app uses its own `kurocat-friends` settings directory and needs its own OS permissions. Local Friends 1.1.0 settings are retained when upgrading to 1.1.1. [v1.0.0](https://github.com/newsun-boki/GGBond_Pet/releases/tag/v1.0.0) remains available for rollback. See [installation notes](docs/INSTALL.md).
+
+## Performance and validation
+
+The initial local Friends build performed about 1,616 clipped image draws per frame. v1.1.1 submits cached textured meshes through WebGL and composites the character into the existing 2D canvas twice per frame. Keyboard geometry, labels, hand trajectories, tracking, and combos remain intact. Canvas 2D is available as a fallback if WebGL is unavailable or its context is lost.
+
+In a native Retina WKWebView replay at 420 × 440 logical pixels, Hello Kitty and Naiwa improved from approximately 3 fps to 60 fps; GG Bond reached approximately 58 fps. Results depend on hardware, window size and system load. [Method and raw measurements](docs/PERFORMANCE.md).
+
+Motion tests, key/mouse replay, privacy/toggle recovery, GPU loss/restoration and native WebKit checks pass. The inherited global-input/fullscreen implementation remains; this release has not re-tested every host app, input method or fullscreen configuration. Single-view artwork can stretch at extreme arm poses.
 
 ## Development
 
-Node.js 22+, Rust 1.100.0 and [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) are required.
+Requires Node.js 22+, Rust 1.100.0 and [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
 npm ci
@@ -30,10 +60,10 @@ npm run build
 npm run tauri:dev
 ```
 
-Build packages with `npm run tauri -- build --bundles app` on Mac, `--bundles nsis` on Windows, or `--bundles deb,appimage` on Linux. `npm run build:preview` produces a self-contained HTML. See [development notes](docs/DEVELOPMENT.md).
+`npm run build:preview` creates a self-contained HTML. Packaging and skin registration are documented in [development notes](docs/DEVELOPMENT.md). These are built-in application renderers, not JSON skins that can be imported into unmodified KuroCat or Live2D models.
 
 ## Privacy and licensing
 
-This fork adds no input-text logging or telemetry. Key bubbles display key names and can be disabled. Inherited password detection does not cover every application. MCP defaults to disabled; keep it loopback-only if enabled. Automatic installation of upstream updates is disabled.
+This fork adds no input-text logging or telemetry. Key bubbles can display key names and can be disabled. Inherited password detection does not cover every app. MCP defaults to disabled and should remain loopback-only. Automatic installation of upstream updates is disabled; update manually from this repository.
 
-Code is MIT-licensed with KuroCat attribution retained. BigFish sprite terms remain alongside the assets and in packages. GG Bond names, likenesses and trademarks belong to their respective rightsholders; this project grants no such rights. Fan artwork is excluded from the root code license. See [NOTICE.md](NOTICE.md) and [ASSET_LICENSE.md](ASSET_LICENSE.md).
+Software code is MIT-licensed with KuroCat attribution retained. BigFish asset terms remain with the files. **The code license grants no GG Bond, Hello Kitty or Naiwa character/trademark rights.** The new artwork is AI-assisted unofficial fan art, not an official model or endorsement. Hello Kitty rights belong to Sanrio and the respective rightsholders; other characters belong to their respective rightsholders. See [NOTICE.md](NOTICE.md) and [ASSET_LICENSE.md](ASSET_LICENSE.md).

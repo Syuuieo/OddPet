@@ -63,15 +63,15 @@ jobs:
         if: matrix.platform == 'macos'
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          APP=src-tauri/target/universal-apple-darwin/release/bundle/macos/KuroCat-GGBond.app
+          APP=src-tauri/target/universal-apple-darwin/release/bundle/macos/KuroCat-Friends.app
           lipo "$APP/Contents/MacOS/KuroCat" -verify_arch arm64 x86_64
-          codesign --force --deep --sign - --identifier local.kurocat.ggbond "$APP"
+          codesign --force --deep --sign - --identifier local.kurocat.friends "$APP"
           codesign --verify --deep --strict "$APP"
           mkdir -p release-assets dmg-staging
-          ditto "$APP" dmg-staging/KuroCat-GGBond.app
+          ditto "$APP" dmg-staging/KuroCat-Friends.app
           ln -s /Applications dmg-staging/Applications
           cp LICENSE NOTICE.md ASSET_LICENSE.md dmg-staging/
-          hdiutil create -volname 'GGBond Pet' -srcfolder dmg-staging -ov -format UDZO "release-assets/GGBond-Pet-v${VERSION}-macos-universal.dmg"
+          hdiutil create -volname 'GGBond Pet Friends' -srcfolder dmg-staging -ov -format UDZO "release-assets/GGBond-Pet-v${VERSION}-macos-universal.dmg"
           ditto -c -k --keepParent "$APP" "release-assets/GGBond-Pet-v${VERSION}-macos-universal.zip"
       - name: Build Windows installer
         if: matrix.platform == 'windows'

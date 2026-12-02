@@ -4,7 +4,7 @@ import {getKeyboardLayout,resolveKeyByVk} from './keyboardLayout';
 import {catAudio} from './audio';
 catAudio.setPurrIntensity(0);
 const canvas=document.querySelector<HTMLCanvasElement>('#pet')!;
-let engine=new KuroCatEngine(canvas,{embedded:true});engine.setCatAppearance('ggbond');engine.showKeyBubbles=false;engine.start();
+let engine=new KuroCatEngine(canvas,{embedded:true});engine.setCatAppearance('hellokitty');engine.setKeyboardConfig('65','viewer');engine.showKeyBubbles=false;engine.start();
 let timers:number[]=[],demoFrame=0,virtual:number|null=null;const nativeNow=performance.now.bind(performance);
 function clearDemo(){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(demoFrame);}
 function reset(){clearDemo();engine.setPrivacyMode(true);engine.setPrivacyMode(false);engine.setCatAppearance((document.querySelector('#skin') as HTMLSelectElement).value);(engine as any).lastMouseMoveAt=-1e6;document.querySelector('#state')!.textContent='可以开始打字了';}
@@ -19,17 +19,20 @@ document.querySelector('#combo')!.addEventListener('click',()=>{reset();for(let 
 document.querySelector('#privacy')!.addEventListener('click',()=>{clearDemo();engine.setPrivacyMode(!engine.privacyMode)});document.querySelector('#reset')!.addEventListener('click',reset);
 const held=new Set<number>();window.addEventListener('keydown',e=>{if(['SELECT','INPUT','BUTTON'].includes((e.target as HTMLElement).tagName))return;const vk=keyboardEventToVk(e);if(vk!==null){held.add(vk);engine.onKeyDown(vk,e.repeat)}if(['Space','Tab'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>{const vk=keyboardEventToVk(e);if(vk!==null){held.delete(vk);engine.onKeyUp(vk)}});window.addEventListener('blur',()=>{held.forEach(vk=>engine.onKeyUp(vk));held.clear()});
 canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();engine.onGlobalMouseMove((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)});canvas.addEventListener('mousedown',e=>engine.onMouseDown(e.button===2?'right':'left'));window.addEventListener('mouseup',e=>engine.onMouseUp(e.button===2?'right':'left'));canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('wheel',()=>engine.onMouseWheel());
+document.querySelector('#gaze')!.addEventListener('change',e=>{engine.ggbond.gaze.enabled=(e.target as HTMLInputElement).checked;localStorage.setItem('friends-gaze',String(engine.ggbond.gaze.enabled))});
+engine.ggbond.gaze.enabled=localStorage.getItem('friends-gaze')!=='false';(document.querySelector('#gaze') as HTMLInputElement).checked=engine.ggbond.gaze.enabled;
 // Preview-only replay API. Production Tauri entry does not import this module.
 (window as any).ggQA={
  engine:()=>engine,ready:()=>engine.ggbond.ready,
- async reset(layout='65',orientation='cat'){
+ async reset(layout='65',orientation='viewer',skin='hellokitty'){
   clearDemo();engine.stop();virtual=10000;Object.defineProperty(performance,'now',{configurable:true,value:()=>virtual??nativeNow()});
-  engine=new KuroCatEngine(canvas,{embedded:true});engine.showKeyBubbles=false;engine.setCatAppearance('ggbond');engine.setKeyboardConfig(layout as any,orientation as any);
+  engine=new KuroCatEngine(canvas,{embedded:true});engine.showKeyBubbles=false;engine.setCatAppearance(skin);engine.setKeyboardConfig(layout as any,orientation as any);
   await Promise.all(Array.from(document.images).map(i=>i.decode().catch(()=>{})));while(!engine.ggbond.ready)await new Promise(r=>setTimeout(r,10));this.step(600);return this.snapshot();
  },
  step(ms:number){const n=Math.max(1,Math.ceil(ms/8));for(let i=0;i<n;i++){virtual=(virtual??nativeNow())+ms/n;(engine as any).update(Math.max(.001,ms/n/1000),virtual)}(engine as any).render();return this.snapshot();},
  key(vk:number,down=true,repeat=false){down?engine.onKeyDown(vk,repeat):engine.onKeyUp(vk);},
  mouse(x:number,y:number){engine.onGlobalMouseMove(x,y)},button(which:string,down:boolean){down?engine.onMouseDown(which):engine.onMouseUp(which)},
+ gaze(active:boolean){engine.ggbond.gaze.enabled=active},
  privacy(active:boolean){engine.setPrivacyMode(active)},
  snapshot(){return engine.ggbond.snapshot()},
  keyPoint(vk:number){const spec=resolveKeyByVk(vk,engine.keyboardLayout);return spec?(engine as any).getKeyWorldCenter(spec):null},

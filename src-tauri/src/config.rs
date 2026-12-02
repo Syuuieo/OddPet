@@ -1,9 +1,11 @@
+fn default_gaze_enabled() -> bool { true }
+
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
 fn default_cat_breed() -> String {
-    "ggbond".to_string()
+    "hellokitty".to_string()
 }
 
 fn default_mcp_enabled() -> bool {
@@ -35,7 +37,7 @@ pub fn normalize_keyboard_layout(raw: &str) -> String {
 }
 
 pub fn default_keyboard_orientation() -> String {
-    "cat".to_string()
+    "viewer".to_string()
 }
 
 pub fn normalize_keyboard_orientation(raw: &str) -> String {
@@ -55,6 +57,8 @@ pub struct AppSettings {
     pub always_on_top: bool,
     pub click_through_locked: bool,
     pub show_key_bubbles: bool,
+    #[serde(default = "default_gaze_enabled")]
+    pub gaze_enabled: bool,
     pub sound_enabled: bool,
     pub autostart: bool,
     #[serde(default = "default_cat_breed")]
@@ -80,6 +84,7 @@ impl Default for AppSettings {
             always_on_top: true,
             click_through_locked: false,
             show_key_bubbles: true,
+            gaze_enabled: true,
             sound_enabled: true,
             autostart: false,
             cat_breed: default_cat_breed(),
@@ -98,7 +103,7 @@ pub fn app_data_dir() -> PathBuf {
         let base = std::env::var("APPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(|_| PathBuf::from("."));
-        base.join("kurocat-ggbond")
+        base.join("kurocat-friends")
     }
     #[cfg(target_os = "macos")]
     {
@@ -107,14 +112,14 @@ pub fn app_data_dir() -> PathBuf {
             .unwrap_or_else(|_| PathBuf::from("."));
         home.join("Library")
             .join("Application Support")
-            .join("kurocat-ggbond")
+            .join("kurocat-friends")
     }
     #[cfg(all(not(windows), not(target_os = "macos")))]
     {
         let home = std::env::var("HOME")
             .map(PathBuf::from)
             .unwrap_or_else(|_| PathBuf::from("."));
-        home.join(".config").join("kurocat-ggbond")
+        home.join(".config").join("kurocat-friends")
     }
 }
 
@@ -160,7 +165,7 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
     }
 
     let subkey = to_wide("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-    let value_name = to_wide("GGBondPet");
+    let value_name = to_wide("GGBondPetFriends");
 
     unsafe {
         let mut hkey: HKEY = std::ptr::null_mut();
@@ -211,7 +216,7 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
 pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
     let home = std::env::var("HOME").map_err(|e| e.to_string())?;
     let agents_dir = PathBuf::from(home).join("Library").join("LaunchAgents");
-    let plist_path = agents_dir.join("local.kurocat.ggbond.plist");
+    let plist_path = agents_dir.join("local.kurocat.friends.plist");
 
     if enabled {
         fs::create_dir_all(&agents_dir).map_err(|e| e.to_string())?;
@@ -225,7 +230,7 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>local.kurocat.ggbond</string>
+    <string>local.kurocat.friends</string>
     <key>ProgramArguments</key>
     <array>
         <string>{}</string>
@@ -257,7 +262,7 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
             PathBuf::from(home).join(".config")
         });
     let autostart_dir = config_root.join("autostart");
-    let desktop_path = autostart_dir.join("ggbond-pet.desktop");
+    let desktop_path = autostart_dir.join("ggbond-friends.desktop");
 
     if enabled {
         fs::create_dir_all(&autostart_dir).map_err(|e| e.to_string())?;
@@ -268,10 +273,10 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
         let entry = format!(
             "[Desktop Entry]\n\
              Type=Application\n\
-             Name=GGBond Pet\n\
+             Name=GGBond Pet Friends\n\
              Comment=Minimalist desktop cat typing & mouse companion\n\
              Exec=\"{exe}\"\n\
-             Icon=KuroCat-GGBond\n\
+             Icon=KuroCat-Friends\n\
              Terminal=false\n\
              X-GNOME-Autostart-enabled=true\n",
             exe = exe.replace('"', "\\\"")
@@ -301,7 +306,7 @@ pub fn create_desktop_shortcut() -> Result<String, String> {
 
     let script = format!(
         "$desktop = [Environment]::GetFolderPath('Desktop'); \
-         $lnk = Join-Path $desktop 'GGBond Pet.lnk'; \
+         $lnk = Join-Path $desktop 'GGBond Pet Friends.lnk'; \
          $ws = New-Object -ComObject WScript.Shell; \
          $s = $ws.CreateShortcut($lnk); \
          $s.TargetPath = '{exe}'; \

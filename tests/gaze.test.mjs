@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+const compile=p=>ts.transpileModule(fs.readFileSync(new URL(p,import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+const math='data:text/javascript;base64,'+Buffer.from(compile('../src/ggbondMotion.ts')).toString('base64');
+const gaze=compile('../src/gazeMotion.ts').replace("'./ggbondMotion'",JSON.stringify(math));
+const {GazeMotion}=await import('data:text/javascript;base64,'+Buffer.from(gaze).toString('base64'));
+test('eyes lead head, cursor jumps remain bounded and smooth',()=>{const g=new GazeMotion();g.update(1/60,1,0);assert.ok(g.eyeX>g.headX);assert.ok(g.eyeX<.1);for(let i=0;i<180;i++)g.update(1/60,i%2?1:-2,10);for(const n of ['eyeX','eyeY','headX','headY'])assert.ok(Number.isFinite(g[n])&&Math.abs(g[n])<=1);});
+test('disabled and privacy return to neutral without changing the saved preference',()=>{for(const privacy of [true,false]){const g=new GazeMotion();for(let i=0;i<90;i++)g.update(1/60,1,1);if(!privacy)g.enabled=false;for(let i=0;i<150;i++)g.update(1/60,0,0,privacy);assert.ok(Math.abs(g.headX)<1e-6);assert.equal(g.enabled,privacy);g.reset();assert.equal(g.headY,0);assert.equal(g.enabled,privacy);}});
+test('different frame rates produce equivalent gaze and invalid input cannot poison state',()=>{const run=dt=>{const g=new GazeMotion();for(let i=0;i<Math.round(1/dt);i++)g.update(dt,1,0);return g};const a=run(1/30),b=run(1/120);assert.ok(Math.abs(a.headX-b.headX)<1e-10);a.update(1/60,NaN,Infinity);assert.ok(Number.isFinite(a.headX));});

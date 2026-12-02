@@ -14,6 +14,7 @@ interface AppSettings {
   alwaysOnTop: boolean;
   clickThroughLocked: boolean;
   showKeyBubbles: boolean;
+  gazeEnabled: boolean;
   soundEnabled: boolean;
   autostart: boolean;
   catBreed: string;
@@ -77,13 +78,14 @@ let settings: AppSettings = {
   alwaysOnTop: true,
   clickThroughLocked: false,
   showKeyBubbles: true,
+  gazeEnabled: true,
   soundEnabled: true,
   autostart: false,
-  catBreed: 'ggbond',
+  catBreed: 'hellokitty',
   mcpEnabled: false,
   mcpPort: 27420,
   keyboardLayout: '65',
-  keyboardOrientation: 'cat',
+  keyboardOrientation: 'viewer',
   privacyPasswordGuard: true,
 };
 
@@ -136,6 +138,7 @@ function syncMenuUI(): void {
   };
   setCheck('chk-privacy', settings.privacyPasswordGuard !== false);
   setCheck('chk-bubbles', settings.showKeyBubbles);
+  setCheck('chk-gaze', settings.gazeEnabled !== false);
   setCheck('chk-lock', settings.clickThroughLocked);
   setCheck('chk-sound', settings.soundEnabled);
   setCheck('chk-top', settings.alwaysOnTop);
@@ -166,6 +169,7 @@ function syncMenuUI(): void {
   }
 
   engine.showKeyBubbles = settings.showKeyBubbles;
+  engine.ggbond.gaze.enabled = settings.gazeEnabled !== false;
   engine.setCatAppearance(activeCat?.id || 'black', activeCat);
   engine.setKeyboardConfig(kbLayout, kbOrient);
   if (!sliderDragging) {
@@ -593,6 +597,9 @@ async function bootstrap(): Promise<void> {
     switch (target.dataset.action) {
       case 'toggle-privacy':
         void applySettingsPatch({ privacyPasswordGuard: !(settings.privacyPasswordGuard !== false) });
+        break;
+      case 'toggle-gaze':
+        void applySettingsPatch({gazeEnabled: settings.gazeEnabled === false});
         break;
       case 'toggle-bubbles':
         void applySettingsPatch({ showKeyBubbles: !settings.showKeyBubbles });

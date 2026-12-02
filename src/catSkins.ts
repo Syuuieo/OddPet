@@ -187,6 +187,8 @@ export function resolveCustomSkin(raw: CatSkinConfig): ResolvedSkin {
 }
 
 export const DEFAULT_BUILTIN_CATS: CatSkinConfig[] = [
+  {id:'hellokitty',name:'Hello Kitty',emoji:'🎀',builtin:true,furColor:'#faf7f5',eyeColorTop:'#302a31',accentColor:'#f4a6c1',accentSideColor:'#b97391'},
+  {id:'naiwa',name:'奶蛙',emoji:'🐸',builtin:true,furColor:'#eac943',eyeColorTop:'#648741',accentColor:'#cfdf87',accentSideColor:'#7f934b'},
   { id:'ggbond',name:'猪猪侠',emoji:'🐷',builtin:true,furColor:'#bd2430',eyeColorTop:'#59331e',accentColor:'#ffca55',accentSideColor:'#bb7018' },
   {
     id: 'black',

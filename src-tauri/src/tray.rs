@@ -102,6 +102,8 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     let breed_calico = MenuItem::with_id(app, "breed_calico", "三花猫", true, None::<&str>)?;
     let breed_tuxedo = MenuItem::with_id(app, "breed_tuxedo", "奶牛猫", true, None::<&str>)?;
     let breed_siamese = MenuItem::with_id(app, "breed_siamese", "暹罗猫", true, None::<&str>)?;
+    let breed_hellokitty = MenuItem::with_id(app, "breed_hellokitty", "🎀 Hello Kitty", true, None::<&str>)?;
+    let breed_naiwa = MenuItem::with_id(app, "breed_naiwa", "🐸 奶蛙", true, None::<&str>)?;
     let breed_ggbond = MenuItem::with_id(app, "breed_ggbond", "🐷 猪猪侠", true, None::<&str>)?;
     let breed_dafeiyu = MenuItem::with_id(app, "breed_dafeiyu", "🐳 大肥鱼（鲸鱼娘）", true, None::<&str>)?;
     let breed_menu = Submenu::with_items(
@@ -116,6 +118,8 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
             &breed_tuxedo,
             &breed_siamese,
             &breed_dafeiyu,
+            &breed_hellokitty,
+            &breed_naiwa,
             &breed_ggbond,
         ],
     )?;
@@ -426,6 +430,8 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                 "breed_calico" => apply_breed_and_save(app, "calico"),
                 "breed_tuxedo" => apply_breed_and_save(app, "tuxedo"),
                 "breed_siamese" => apply_breed_and_save(app, "siamese"),
+                "breed_hellokitty" => apply_breed_and_save(app, "hellokitty"),
+                "breed_naiwa" => apply_breed_and_save(app, "naiwa"),
                 "breed_ggbond" => apply_breed_and_save(app, "ggbond"),
                 "breed_dafeiyu" => apply_breed_and_save(app, "dafeiyu"),
                 "scale_25" => apply_scale_and_save(app, 0.25),

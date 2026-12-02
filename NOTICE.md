@@ -22,3 +22,9 @@ Tauri/Rust 桌面外壳、全局键鼠监听、Canvas 键盘和鼠标、65%/108 
 ## 其他依赖
 
 Tauri、Rust crates、TypeScript、Vite 及其依赖保留各自的许可。精确版本由 `Cargo.lock` 和 `package-lock.json` 记录。软件代码许可不等于角色、名称或商标授权，角色素材范围见 [ASSET_LICENSE.md](ASSET_LICENSE.md)。
+
+## Friends 版（1.1.1）
+
+在猪猪侠版本的同一键鼠输入、键盘投影与双臂动作上新增 Hello Kitty、奶蛙皮肤，以及可关闭并保存设置的鼠标眼神/头部跟随。新版本的应用标识和设置目录为 `local.kurocat.friends` / `kurocat-friends`。原有 KuroCat、猪猪侠分支的来源与许可声明继续保留。
+
+1.1.1 将新增角色及猪猪侠的逐三角形 Canvas 贴图改为 WebGL 批量绘制，复用纹理与网格，保留 Canvas 键盘和文字。该渲染优化属于本项目新增代码，未改变上游代码与素材的署名范围。

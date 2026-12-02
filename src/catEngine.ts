@@ -167,10 +167,12 @@ export class KuroCatEngine {
   }
 
   public setCatAppearance(breedId: string, skin?: CatSkinConfig | null): void {
-    if (breedId === 'ggbond') {
+    if (breedId === 'ggbond' || breedId === 'hellokitty' || breedId === 'naiwa') {
       this.catBreed = 'ggbond';
       this.customSkin = resolveCustomSkin({ id:'ggbond', name:'猪猪侠', furColor:'#bd2430', eyeColorTop:'#59331e', accentColor:'#ffca55', accentSideColor:'#bb7018' });
-      this.ggbond.reset();
+      if(breedId==='hellokitty') this.customSkin=resolveCustomSkin({id:breedId,name:'Hello Kitty',furColor:'#faf7f5',eyeColorTop:'#302a31',accentColor:'#f4a6c1',accentSideColor:'#b97391'});
+      if(breedId==='naiwa') this.customSkin=resolveCustomSkin({id:breedId,name:'奶蛙',furColor:'#eac943',eyeColorTop:'#648741',accentColor:'#cfdf87',accentSideColor:'#7f934b'});
+      this.ggbond.setSkin(breedId);
     } else if (breedId === 'dafeiyu') {
       this.catBreed = 'dafeiyu';
       this.customSkin = null;

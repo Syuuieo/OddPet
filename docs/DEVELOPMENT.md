@@ -25,11 +25,13 @@ npm run tauri -- build --bundles nsis
 npm run tauri -- build --bundles deb,appimage
 ```
 
-产物在 `src-tauri/target/.../release/bundle/`。为兼容早期安装，应用名保留 `KuroCat-GGBond`，可执行文件名保留 `KuroCat`，应用标识为 `local.kurocat.ggbond`，公开发布名称为 GGBond Pet。
+产物在 `src-tauri/target/.../release/bundle/`。Friends 版应用名为 `KuroCat-Friends`，可执行文件名保留 `KuroCat`，应用标识为 `local.kurocat.friends`，公开仓库名称仍为 GGBond Pet。旧猪猪侠应用与配置保留。
 
 ## 动作与皮肤
 
 `ggbondMotion.ts`：可中断 Hermite 轨迹、抬手高度、临界阻尼弹簧、两段 IK。`ggbondRenderer.ts`：键位、手部分配、身体跟随、表情、连击、每条手臂 8×16 PNG 网格变形。图层顺序为身体 → 原生键鼠 → 双臂和特效。
+
+`companionArt.ts` 定义 Hello Kitty/奶蛙的遮罩、肩部和眼部坐标。`gazeMotion.ts` 控制眼睛先到、头部稍后跟随。`textureMesh.ts` 负责 WebGL 批量网格、纹理/拓扑缓存及丢失恢复；主 Canvas 继续绘制键盘和标签。
 
 注册链路：`catEngine.ts`、`catSkins.ts`、Rust `cats.rs` / `tray.rs`。锚点见 `docs/skin-manifest.json`。新角色应使用有权使用的素材，重新测量肩肘腕指尖，更新来源/许可并检查四种键盘配置和同时键鼠行为。这不是可直接导入原版的 JSON 换色皮肤，也没有 Live2D 运行时依赖。
 
@@ -40,3 +42,7 @@ npm run tauri -- build --bundles deb,appimage
 版本号同步 package.json、package-lock.json、Cargo.toml、Cargo.lock、tauri.conf.json；更新 README 下载链接与 CHANGELOG。安装包必须保留各许可文件。不要提交令牌、个人设置、构建缓存、聊天记录或绝对本机路径。
 
 运动数学测试不代替连续画面检查，CI 编译与 MCP 冒烟测试不等于全局输入、权限、全屏的实际验收。发布时分别记录两者。
+
+## 性能复现
+
+运行 `npm run build:preview`，用 `swiftc qa/performance/Benchmark.swift -o /tmp/friends-benchmark` 编译原生 WebKit 测试器，再传入离线 HTML、`qa/performance/benchmark-long.js` 和结果 JSON 的绝对路径。测试器读取命令行路径，不依赖开发者的本地目录。原始性能数据和范围见 `docs/PERFORMANCE.md`。
