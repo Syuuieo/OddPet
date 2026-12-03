@@ -33,6 +33,7 @@ function mesh(ctx:CanvasRenderingContext2D,img:HTMLCanvasElement,topology:MeshGr
 const grid=(min:number,max:number,n:number)=>Array.from({length:n+1},(_,i)=>mix(min,max,i/n));
 export class CompanionArt {
  readonly image=new Image();private body:HTMLCanvasElement|null=null;private arms:Partial<Record<Side,HTMLCanvasElement>>={};
+ private attachedArms:Partial<Record<Side,HTMLCanvasElement>>={};
  private bodyGrid:MeshGrid|null=null;private armGrids:Partial<Record<Side,MeshGrid>>={};
  readonly profile:Profile;
  constructor(public id:Exclude<FriendSkin,'ggbond'>){this.profile=friendProfiles[id];this.image.src=this.profile.url;}
@@ -63,11 +64,15 @@ export class CompanionArt {
    return this.point({x:v.x+dx,y:v.y+dy},origin,tilt);
   });
  }
- drawArm(ctx:CanvasRenderingContext2D,side:Side,pose:ArmPose,squash:number,origin:Point,tilt:number){
-  this.prepare();const img=this.arms[side];if(!img)return [];
+ drawArm(ctx:CanvasRenderingContext2D,side:Side,pose:ArmPose,squash:number,origin:Point,tilt:number,anchorWeight=0){
+  this.prepare();let img=this.arms[side];if(!img)return [];
   const p=this.profile,a=p.arms[side],src=a.bones,dst=[pose.shoulder,pose.elbow,pose.wrist,pose.tip];
+  if(anchorWeight>.01){
+   if(!this.attachedArms[side]){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const cx=c.getContext('2d')!;cx.drawImage(img,0,0);cx.globalCompositeOperation='destination-in';const gradient=cx.createLinearGradient(0,src[0].y-25,0,src[0].y+65);gradient.addColorStop(0,'rgba(255,255,255,0)');gradient.addColorStop(1,'white');cx.fillStyle=gradient;cx.fillRect(0,0,c.width,c.height);this.attachedArms[side]=c;}
+   img=this.attachedArms[side]!;
+  }
   function bone(v:Point,i:number){const s=src[i],e=src[i+1],d=dst[i],f=dst[i+1],dx=e.x-s.x,dy=e.y-s.y,len=Math.hypot(dx,dy),tx=f.x-d.x,ty=f.y-d.y,l=Math.max(.01,Math.hypot(tx,ty));const t=((v.x-s.x)*dx+(v.y-s.y)*dy)/(len*len),normal=(-(v.x-s.x)*dy+(v.y-s.y)*dx)/len*p.scale*(i===2?.82*(1+squash*.05):1);return{x:d.x+tx*t-ty/l*normal,y:d.y+ty*t+tx/l*normal}}
-  const deform=(v:Point)=>{let i=0,t=0;if(v.y>src[1].y-50){i=1;t=smooth((v.y-src[1].y+50)/100)}if(v.y>src[2].y-35){i=2;t=smooth((v.y-src[2].y+35)/70)}const b=bone(v,Math.max(0,i-1)),c=bone(v,i);const rigid=this.point(v,origin,tilt),blend=smooth((v.y-src[0].y+30)/60);return{x:mix(rigid.x,mix(b.x,c.x,t),blend),y:mix(rigid.y,mix(b.y,c.y,t),blend)}};
+  const deform=(v:Point)=>{let i=0,t=0;if(v.y>src[1].y-50){i=1;t=smooth((v.y-src[1].y+50)/100)}if(v.y>src[2].y-35){i=2;t=smooth((v.y-src[2].y+35)/70)}const b=bone(v,Math.max(0,i-1)),c=bone(v,i);let rigid=this.point(v,origin,tilt);if(anchorWeight>0){const attached=bone(v,0);rigid={x:mix(rigid.x,attached.x,anchorWeight),y:mix(rigid.y,attached.y,anchorWeight)}}const blend=smooth((v.y-src[0].y+30)/60);return{x:mix(rigid.x,mix(b.x,c.x,t),blend),y:mix(rigid.y,mix(b.y,c.y,t),blend)}};
   const minX=Math.min(...a.polygon.map(v=>v.x)),maxX=Math.max(...a.polygon.map(v=>v.x)),minY=Math.min(...a.polygon.map(v=>v.y)),maxY=Math.max(...a.polygon.map(v=>v.y));
   const topology=this.armGrids[side]??(this.armGrids[side]=makeMeshGrid(grid(minX,maxX,8),grid(minY,maxY,16),img.width,img.height));
   return mesh(ctx,img,topology,deform);

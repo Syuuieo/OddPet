@@ -1,6 +1,6 @@
 # 来源与署名
 
-GGBond Pet 是基于 [qianyiai/kurocat](https://github.com/qianyiai/kurocat) 的衍生项目，独立维护，并非 KuroCat 官方版本。
+抽象桌宠 / OddPet（原 GGBond Pet / KuroCat-Friends）是基于 [qianyiai/kurocat](https://github.com/qianyiai/kurocat) 的衍生项目，独立维护，并非 KuroCat 官方版本。
 
 - 上游版本：KuroCat 4.7.0。
 - 引入提交：[`9d278754cb1d2c34acc379b9df8edffa47fcfc51`](https://github.com/qianyiai/kurocat/tree/9d278754cb1d2c34acc379b9df8edffa47fcfc51)。
@@ -28,3 +28,11 @@ Tauri、Rust crates、TypeScript、Vite 及其依赖保留各自的许可。精�
 在猪猪侠版本的同一键鼠输入、键盘投影与双臂动作上新增 Hello Kitty、奶蛙皮肤，以及可关闭并保存设置的鼠标眼神/头部跟随。新版本的应用标识和设置目录为 `local.kurocat.friends` / `kurocat-friends`。原有 KuroCat、猪猪侠分支的来源与许可声明继续保留。
 
 1.1.1 将新增角色及猪猪侠的逐三角形 Canvas 贴图改为 WebGL 批量绘制，复用纹理与网格，保留 Canvas 键盘和文字。该渲染优化属于本项目新增代码，未改变上游代码与素材的署名范围。
+
+## 奶蛙动作（1.2.0）
+
+新增边敲边笑、托腮打字、功夫打字、妖娆打字四种持续身体动作；手臂仍由原有输入链路、实际按键坐标与 IK 驱动。新增自动触发设置与原生菜单，沿用既有隐私模式。动作参考范围和重新生成素材的记录见 `ASSET_LICENSE.md` 与 `art-source/naiwa-reactions-prompts.json`。
+
+## 更名（1.2.1）
+
+统一应用、安装包、菜单、仓库和宣传材料的名称为「抽象桌宠 / OddPet」，使用自制小怪物图标；内部兼容标识和设置目录继续沿用 Friends。更名不改变上游来源、版权和许可。

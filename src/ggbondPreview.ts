@@ -2,6 +2,7 @@ import {KuroCatEngine} from './catEngine';
 import {keyboardEventToVk} from './webKeyMap';
 import {getKeyboardLayout,resolveKeyByVk} from './keyboardLayout';
 import {catAudio} from './audio';
+import {NAIWA_REACTIONS,type NaiwaReaction} from './naiwaMotion';
 catAudio.setPurrIntensity(0);
 const canvas=document.querySelector<HTMLCanvasElement>('#pet')!;
 let engine=new KuroCatEngine(canvas,{embedded:true});engine.setCatAppearance('hellokitty');engine.setKeyboardConfig('65','viewer');engine.showKeyBubbles=false;engine.start();
@@ -32,6 +33,9 @@ engine.ggbond.gaze.enabled=localStorage.getItem('friends-gaze')!=='false';(docum
  step(ms:number){const n=Math.max(1,Math.ceil(ms/8));for(let i=0;i<n;i++){virtual=(virtual??nativeNow())+ms/n;(engine as any).update(Math.max(.001,ms/n/1000),virtual)}(engine as any).render();return this.snapshot();},
  key(vk:number,down=true,repeat=false){down?engine.onKeyDown(vk,repeat):engine.onKeyUp(vk);},
  mouse(x:number,y:number){engine.onGlobalMouseMove(x,y)},button(which:string,down:boolean){down?engine.onMouseDown(which):engine.onMouseUp(which)},
+ reaction(kind:NaiwaReaction){return engine.ggbond.playNaiwa(kind)},
+ reactionReady(){return engine.ggbond.reactionAssetsReady},
+ autoReactions(active:boolean){engine.ggbond.naiwa.enabled=active},
  gaze(active:boolean){engine.ggbond.gaze.enabled=active},
  privacy(active:boolean){engine.setPrivacyMode(active)},
  snapshot(){return engine.ggbond.snapshot()},
@@ -40,3 +44,9 @@ engine.ggbond.gaze.enabled=localStorage.getItem('friends-gaze')!=='false';(docum
  png(){return canvas.toDataURL('image/png')},
  resume(){virtual=null;Object.defineProperty(performance,'now',{configurable:true,value:nativeNow});engine.start()},
 };
+
+document.querySelectorAll<HTMLButtonElement>('[data-reaction]').forEach(button=>button.addEventListener('click',()=>{
+ const kind=button.dataset.reaction as NaiwaReaction;if(!NAIWA_REACTIONS.includes(kind))return;
+ clearDemo();(document.querySelector('#skin') as HTMLSelectElement).value='naiwa';engine.setCatAppearance('naiwa');engine.ggbond.playNaiwa(kind);
+ document.querySelector('#state')!.textContent='表情播放中，可以继续打字或移动鼠标';
+}));

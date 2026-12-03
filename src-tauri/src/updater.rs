@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::{AppHandle, Emitter};
 
-const REPO_API_LATEST: &str = "https://api.github.com/repos/newsun-boki/GGBond_Pet/releases/latest";
-const REPO_RELEASES_PAGE: &str = "https://github.com/newsun-boki/GGBond_Pet/releases/latest";
+const REPO_API_LATEST: &str = "https://api.github.com/repos/newsun-boki/OddPet/releases/latest";
+const REPO_RELEASES_PAGE: &str = "https://github.com/newsun-boki/OddPet/releases/latest";
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 

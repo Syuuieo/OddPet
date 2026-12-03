@@ -1,5 +1,31 @@
 fn default_gaze_enabled() -> bool { true }
 
+#[cfg(test)]
+mod reaction_settings_tests {
+    use super::*;
+
+    #[test]
+    fn old_settings_gain_reactions_without_losing_existing_preferences() {
+        let mut old = serde_json::to_value(AppSettings::default()).unwrap();
+        old.as_object_mut().unwrap().remove("naiwaReactionsEnabled");
+        old["gazeEnabled"] = serde_json::json!(false);
+        old["catBreed"] = serde_json::json!("ggbond");
+        let migrated: AppSettings = serde_json::from_value(old).unwrap();
+        assert!(migrated.naiwa_reactions_enabled);
+        assert!(!migrated.gaze_enabled);
+        assert_eq!(migrated.cat_breed, "ggbond");
+    }
+
+    #[test]
+    fn disabled_reactions_survive_save_and_reload() {
+        let mut settings = AppSettings::default();
+        settings.naiwa_reactions_enabled = false;
+        let saved = serde_json::to_string(&settings).unwrap();
+        let restored: AppSettings = serde_json::from_str(&saved).unwrap();
+        assert!(!restored.naiwa_reactions_enabled);
+    }
+}
+
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
@@ -59,6 +85,8 @@ pub struct AppSettings {
     pub show_key_bubbles: bool,
     #[serde(default = "default_gaze_enabled")]
     pub gaze_enabled: bool,
+    #[serde(default = "default_gaze_enabled")]
+    pub naiwa_reactions_enabled: bool,
     pub sound_enabled: bool,
     pub autostart: bool,
     #[serde(default = "default_cat_breed")]
@@ -85,6 +113,7 @@ impl Default for AppSettings {
             click_through_locked: false,
             show_key_bubbles: true,
             gaze_enabled: true,
+            naiwa_reactions_enabled: true,
             sound_enabled: true,
             autostart: false,
             cat_breed: default_cat_breed(),
@@ -273,10 +302,10 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
         let entry = format!(
             "[Desktop Entry]\n\
              Type=Application\n\
-             Name=GGBond Pet Friends\n\
+             Name=抽象桌宠\n\
              Comment=Minimalist desktop cat typing & mouse companion\n\
              Exec=\"{exe}\"\n\
-             Icon=KuroCat-Friends\n\
+             Icon=OddPet\n\
              Terminal=false\n\
              X-GNOME-Autostart-enabled=true\n",
             exe = exe.replace('"', "\\\"")
@@ -306,13 +335,13 @@ pub fn create_desktop_shortcut() -> Result<String, String> {
 
     let script = format!(
         "$desktop = [Environment]::GetFolderPath('Desktop'); \
-         $lnk = Join-Path $desktop 'GGBond Pet Friends.lnk'; \
+         $lnk = Join-Path $desktop '抽象桌宠.lnk'; \
          $ws = New-Object -ComObject WScript.Shell; \
          $s = $ws.CreateShortcut($lnk); \
          $s.TargetPath = '{exe}'; \
          $s.WorkingDirectory = '{wd}'; \
          $s.IconLocation = '{exe},0'; \
-         $s.Description = 'GGBond Pet Desktop Companion'; \
+         $s.Description = 'OddPet / 抽象桌宠'; \
          $s.Save(); \
          Write-Output $lnk",
         exe = exe_str,

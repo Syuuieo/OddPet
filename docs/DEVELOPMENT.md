@@ -9,7 +9,7 @@ npm run build
 npm run tauri:dev
 ```
 
-网页：`npm run dev` 后访问 `/ggbond-preview.html`。单文件：`npm run build:preview` 输出 `dist-ggbond-preview/GGBond-Pet-preview.html`。
+网页：`npm run dev` 后访问 `/ggbond-preview.html`。单文件：`npm run build:preview` 输出 `dist-ggbond-preview/OddPet-preview.html`。
 
 ## 打包
 
@@ -25,7 +25,7 @@ npm run tauri -- build --bundles nsis
 npm run tauri -- build --bundles deb,appimage
 ```
 
-产物在 `src-tauri/target/.../release/bundle/`。Friends 版应用名为 `KuroCat-Friends`，可执行文件名保留 `KuroCat`，应用标识为 `local.kurocat.friends`，公开仓库名称仍为 GGBond Pet。旧猪猪侠应用与配置保留。
+产物在 `src-tauri/target/.../release/bundle/`。应用名为 `抽象桌宠`，可执行文件为 `OddPet`，仓库为 `newsun-boki/OddPet`。为兼容既有安装，应用标识仍为 `local.kurocat.friends`，设置目录和自启动内部标识保留；不要把内部兼容标识当成界面名称替换。Linux 通过平台配置使用 ASCII 产品名 `OddPet`，保证 DEB 包名合法。用户已开启自启动时，启动应用会把原来的自启动入口更新到当前可执行文件。
 
 ## 动作与皮肤
 

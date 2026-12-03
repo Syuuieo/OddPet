@@ -7,16 +7,16 @@ use crate::{
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Listener, Manager};
 
 fn default_tray_tooltip() -> &'static str {
     #[cfg(windows)]
     {
         if crate::win_is_elevated() {
-            return "GGBond Pet（管理员 · 游戏模式就绪）";
+            return "抽象桌宠（管理员 · 游戏模式就绪）";
         }
     }
-    "GGBond Pet"
+    "抽象桌宠"
 }
 
 pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
@@ -124,6 +124,16 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
         ],
     )?;
 
+    let naiwa_laugh=MenuItem::with_id(app,"naiwa_laugh","边敲边笑",true,None::<&str>)?;
+    let naiwa_think=MenuItem::with_id(app,"naiwa_think","托腮打字",true,None::<&str>)?;
+    let naiwa_kungfu=MenuItem::with_id(app,"naiwa_kungfu","功夫打字",true,None::<&str>)?;
+    let naiwa_lounge=MenuItem::with_id(app,"naiwa_lounge","妖娆打字",true,None::<&str>)?;
+    let naiwa_stop=MenuItem::with_id(app,"naiwa_stop","收势",true,None::<&str>)?;
+    let naiwa_auto=CheckMenuItem::with_id(app,"naiwa_auto","自动触发表情",true,initial.naiwa_reactions_enabled,None::<&str>)?;
+    let naiwa_menu=Submenu::with_items(app,"奶蛙动作",true,&[&naiwa_laugh,&naiwa_think,&naiwa_kungfu,&naiwa_lounge,&naiwa_stop,&naiwa_auto])?;
+    let naiwa_sync=naiwa_auto.clone();
+    app.listen("kuro-settings",move |ev|{if let Ok(s)=serde_json::from_str::<AppSettings>(ev.payload()){let _=naiwa_sync.set_checked(s.naiwa_reactions_enabled);}});
+
     let scale_25 = MenuItem::with_id(app, "scale_25", "25%（迷你）", true, None::<&str>)?;
     let scale_50 = MenuItem::with_id(app, "scale_50", "50%（小巧）", true, None::<&str>)?;
     let scale_75 = MenuItem::with_id(app, "scale_75", "75%（适中）", true, None::<&str>)?;
@@ -152,7 +162,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     let reset_pos = MenuItem::with_id(app, "reset_pos", "重置位置到右下角", true, None::<&str>)?;
     #[cfg(windows)]
     let desktop_shortcut =
-        MenuItem::with_id(app, "desktop_shortcut", "创建桌面快捷方式 (GGBond Pet)", true, None::<&str>)?;
+        MenuItem::with_id(app, "desktop_shortcut", "创建桌面快捷方式 (抽象桌宠)", true, None::<&str>)?;
     #[cfg(target_os = "macos")]
     let mac_input_menu = {
         let mac_reconnect = MenuItem::with_id(
@@ -204,7 +214,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
-    let quit = MenuItem::with_id(app, "quit", "退出 GGBond Pet", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "退出 抽象桌宠", true, None::<&str>)?;
 
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
@@ -223,6 +233,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
             &sound_toggle,
             &always_on_top,
             &breed_menu,
+            &naiwa_menu,
             &kb_menu,
             &scale_menu,
             &desktop_shortcut,
@@ -248,6 +259,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
             &sound_toggle,
             &always_on_top,
             &breed_menu,
+            &naiwa_menu,
             &kb_menu,
             &scale_menu,
             &mac_input_menu,
@@ -273,6 +285,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
             &sound_toggle,
             &always_on_top,
             &breed_menu,
+            &naiwa_menu,
             &kb_menu,
             &scale_menu,
             &reset_pos,
@@ -289,6 +302,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
 
     TrayIconBuilder::with_id("kuro-tray")
         .icon(icon)
+        .icon_as_template(cfg!(target_os = "macos"))
         .tooltip(default_tray_tooltip())
         .menu(&menu)
         .show_menu_on_left_click(cfg!(target_os = "macos"))
@@ -345,7 +359,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     let _ = pause_guard.set_checked(next);
                     if let Some(tray) = app.tray_by_id("kuro-tray") {
                         let tip = if next {
-                            "GGBond Pet（已暂停监听 · 反作弊护航中）"
+                            "抽象桌宠（已暂停监听 · 反作弊护航中）"
                         } else {
                             default_tray_tooltip()
                         };
@@ -432,6 +446,18 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                 "breed_siamese" => apply_breed_and_save(app, "siamese"),
                 "breed_hellokitty" => apply_breed_and_save(app, "hellokitty"),
                 "breed_naiwa" => apply_breed_and_save(app, "naiwa"),
+                "naiwa_laugh" => { let _=app.emit("naiwa-reaction","laugh"); }
+                "naiwa_think" => { let _=app.emit("naiwa-reaction","think"); }
+                "naiwa_kungfu" => { let _=app.emit("naiwa-reaction","kungfu"); }
+                "naiwa_lounge" => { let _=app.emit("naiwa-reaction","lounge"); }
+                "naiwa_stop" => { let _=app.emit("naiwa-reaction","stop"); }
+                "naiwa_auto" => {
+                    let mut s=state.settings.lock().unwrap();
+                    s.naiwa_reactions_enabled=!s.naiwa_reactions_enabled;
+                    crate::config::save_settings(&s);
+                    let _=naiwa_auto.set_checked(s.naiwa_reactions_enabled);
+                    let _=app.emit("kuro-settings",s.clone());
+                }
                 "breed_ggbond" => apply_breed_and_save(app, "ggbond"),
                 "breed_dafeiyu" => apply_breed_and_save(app, "dafeiyu"),
                 "scale_25" => apply_scale_and_save(app, 0.25),

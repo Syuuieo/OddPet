@@ -12,5 +12,5 @@ for(const name of fs.readdirSync(assets).filter(n=>n.endsWith('.png'))){
 }
 let html=fs.readFileSync(path.join(root,'ggbond-preview.html'),'utf8').replace(/<script type="module"[^>]*src="[^"]+"[^>]*><\/script>/g,'');
 html+='<script type="module">'+js.replaceAll('</script','<\\/script')+'</script>';
-fs.writeFileSync(path.join(root,'GGBond-Pet-preview.html'),html);
-console.log('Offline preview:',path.join(root,'GGBond-Pet-preview.html'));
+fs.writeFileSync(path.join(root,'OddPet-preview.html'),html);
+console.log('Offline preview:',path.join(root,'OddPet-preview.html'));

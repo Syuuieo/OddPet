@@ -16,15 +16,16 @@ export function travelPoint(s:Travel,now:number):Point {
  return {x:(2*t3-3*t2+1)*s.from.x+(t3-2*t2+t)*s.velocity.x*d+(-2*t3+3*t2)*s.to.x,
  y:(2*t3-3*t2+1)*s.from.y+(t3-2*t2+t)*s.velocity.y*d+(-2*t3+3*t2)*s.to.y-16*t2*(1-t)*(1-t)*s.lift};
 }
-export type HandMode='idle'|'key'|'mouse'|'cheer'|'privacy';
+export type HandMode='idle'|'key'|'mouse'|'cheer'|'privacy'|'gesture';
 export class HandMotion {
  pos:Point; velocity:Point={x:0,y:0}; target:Point; mode:HandMode='idle'; travel:Travel|null=null;
  held=new Map<number,{pt:Point;at:number}>(); lastKeyAt=-1e6; contactAt=-1e6; releasedAt=-1e6;
  squash=0; palmAngle=0; private palmVelocity=0; lastVk:number|null=null; contactSerial=0; private landed=false;
+ keyStyle:'normal'|'kungfu'='normal';
  constructor(public side:'left'|'right',point:Point){this.pos={...point};this.target={...point};}
  start(target:Point,mode:HandMode,now:number,lift=14){
   const distance=dist(this.pos,target),duration=mode==='key'?clamp(72+distance*.55,78,165):clamp(130+distance*.25,140,220);
-  this.target={...target};this.mode=mode;this.travel={from:{...this.pos},velocity:{x:clamp(this.velocity.x,-450,450),y:clamp(this.velocity.y,-450,450)},to:{...target},at:now,duration,lift:mode==='key'?clamp(distance*.16,6,23):lift};
+  this.target={...target};this.mode=mode;this.travel={from:{...this.pos},velocity:{x:clamp(this.velocity.x,-450,450),y:clamp(this.velocity.y,-450,450)},to:{...target},at:now,duration,lift:mode==='key'?clamp(distance*.16,6,23)*(this.keyStyle==='kungfu'?1.5:1):lift};
   this.contactAt=now+duration;this.landed=false;
  }
  key(vk:number,point:Point,now:number){this.held.set(vk,{pt:{...point},at:now});this.lastVk=vk;this.lastKeyAt=now;this.releasedAt=-1e6;this.start(point,'key',now);}
@@ -33,7 +34,7 @@ export class HandMotion {
  update(dt:number,now:number,desired:Point,mode:HandMode){
   if(mode!==this.mode)this.start(desired,mode,now,mode==='privacy'?12:8);
   const before={...this.pos};
-  [this.palmAngle,this.palmVelocity]=spring(this.palmAngle,this.palmVelocity,mode==='cheer'||mode==='privacy'?Math.PI:0,16,dt);
+  [this.palmAngle,this.palmVelocity]=spring(this.palmAngle,this.palmVelocity,mode==='cheer'||mode==='privacy'||mode==='gesture'?Math.PI:0,16,dt);
   if(this.travel&&now<this.travel.at+this.travel.duration){
    // During mouse acquisition the destination follows the actual mouse; never teleport the palm.
    if(mode==='mouse')this.travel.to={...desired};

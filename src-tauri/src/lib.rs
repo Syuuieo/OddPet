@@ -207,10 +207,10 @@ fn get_mcp_config(state: State<'_, AppState>) -> String {
     let port = state.settings.lock().unwrap().mcp_port;
     let exe = std::env::current_exe()
         .map(|p| p.to_string_lossy().to_string())
-        .unwrap_or_else(|_| "KuroCat.exe".to_string());
+        .unwrap_or_else(|_| "OddPet.exe".to_string());
     serde_json::to_string_pretty(&serde_json::json!({
         "mcpServers": {
-            "kurocat": {
+            "oddpet": {
                 "command": exe,
                 "args": ["--mcp"],
                 "url": format!("http://127.0.0.1:{}/mcp", port)
@@ -289,13 +289,13 @@ fn get_app_version() -> String {
 
 #[tauri::command]
 async fn check_for_update() -> Result<updater::UpdateInfo, String> {
-    Err("请在 GGBond Pet 发布页下载新版并手动安装。".to_string())
+    Err("请在 抽象桌宠 发布页下载新版并手动安装。".to_string())
 }
 
 #[tauri::command]
 async fn install_update(_app: AppHandle, info: updater::UpdateInfo) -> Result<(), String> {
     let _ = info;
-    Err("请从 GGBond Pet 发布页下载并手动安装更新。".to_string())
+    Err("请从 抽象桌宠 发布页下载并手动安装更新。".to_string())
 }
 
 #[tauri::command]
@@ -1513,6 +1513,10 @@ pub fn run() {
     }
 
     let mut initial_settings = load_settings();
+    // A renamed/moved app must refresh an existing opt-in login entry to this executable.
+    if initial_settings.autostart {
+        let _ = set_windows_autostart(true);
+    }
     // Always start unlocked so users who accidentally toggled click-through lock can never be permanently trapped across restarts/upgrades
     if initial_settings.click_through_locked {
         initial_settings.click_through_locked = false;
@@ -1680,7 +1684,7 @@ pub fn run() {
             quit_app,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running KuroCat");
+        .expect("error while running OddPet");
 }
 
 #[cfg(all(test, windows))]

@@ -63,16 +63,16 @@ jobs:
         if: matrix.platform == 'macos'
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          APP=src-tauri/target/universal-apple-darwin/release/bundle/macos/KuroCat-Friends.app
-          lipo "$APP/Contents/MacOS/KuroCat" -verify_arch arm64 x86_64
+          APP=src-tauri/target/universal-apple-darwin/release/bundle/macos/抽象桌宠.app
+          lipo "$APP/Contents/MacOS/OddPet" -verify_arch arm64 x86_64
           codesign --force --deep --sign - --identifier local.kurocat.friends "$APP"
           codesign --verify --deep --strict "$APP"
           mkdir -p release-assets dmg-staging
-          ditto "$APP" dmg-staging/KuroCat-Friends.app
+          ditto "$APP" "dmg-staging/抽象桌宠.app"
           ln -s /Applications dmg-staging/Applications
           cp LICENSE NOTICE.md ASSET_LICENSE.md dmg-staging/
-          hdiutil create -volname 'GGBond Pet Friends' -srcfolder dmg-staging -ov -format UDZO "release-assets/GGBond-Pet-v${VERSION}-macos-universal.dmg"
-          ditto -c -k --keepParent "$APP" "release-assets/GGBond-Pet-v${VERSION}-macos-universal.zip"
+          hdiutil create -volname '抽象桌宠 OddPet' -srcfolder dmg-staging -ov -format UDZO "release-assets/OddPet-v${VERSION}-macos-universal.dmg"
+          ditto -c -k --keepParent "$APP" "release-assets/OddPet-v${VERSION}-macos-universal.zip"
       - name: Build Windows installer
         if: matrix.platform == 'windows'
         run: npm run tauri -- build --bundles nsis
@@ -84,12 +84,12 @@ jobs:
           New-Item -ItemType Directory -Force release-assets,portable | Out-Null
           $installer = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
           if (!$installer) { throw 'NSIS installer missing' }
-          Copy-Item $installer.FullName "release-assets/GGBond-Pet-v$version-windows-x64-setup.exe"
-          Copy-Item src-tauri/target/release/KuroCat.exe portable/
+          Copy-Item $installer.FullName "release-assets/OddPet-v$version-windows-x64-setup.exe"
+          Copy-Item src-tauri/target/release/OddPet.exe portable/
           Copy-Item LICENSE,NOTICE.md,ASSET_LICENSE.md portable/
           Copy-Item docs/LICENSE-KuroCat.txt portable/
           Copy-Item src/assets/dafeiyu/LICENSE-MIT.txt portable/LICENSE-BigFish.txt
-          Compress-Archive -Path portable/* -DestinationPath "release-assets/GGBond-Pet-v$version-windows-x64-portable.zip"
+          Compress-Archive -Path portable/* -DestinationPath "release-assets/OddPet-v$version-windows-x64-portable.zip"
       - name: Build Linux packages
         if: matrix.platform == 'linux'
         env:
@@ -105,16 +105,16 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p release-assets
-          cp src-tauri/target/release/bundle/deb/*.deb "release-assets/GGBond-Pet-v${VERSION}-linux-${PACKAGE_ARCH}.deb"
-          cp src-tauri/target/release/bundle/appimage/*.AppImage "release-assets/GGBond-Pet-v${VERSION}-linux-${PACKAGE_ARCH}.AppImage"
-          ldd src-tauri/target/release/KuroCat
-          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"release-smoke","version":"1"}}}' | src-tauri/target/release/KuroCat --mcp > /tmp/mcp-smoke.json
+          cp src-tauri/target/release/bundle/deb/*.deb "release-assets/OddPet-v${VERSION}-linux-${PACKAGE_ARCH}.deb"
+          cp src-tauri/target/release/bundle/appimage/*.AppImage "release-assets/OddPet-v${VERSION}-linux-${PACKAGE_ARCH}.AppImage"
+          ldd src-tauri/target/release/OddPet
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"release-smoke","version":"1"}}}' | src-tauri/target/release/OddPet --mcp > /tmp/mcp-smoke.json
           python3 -c 'import json; d=json.load(open("/tmp/mcp-smoke.json")); assert "result" in d'
       - name: Offline browser preview
         if: matrix.platform == 'linux' && matrix.arch == 'amd64'
         run: |
           npm run build:preview
-          cp dist-ggbond-preview/GGBond-Pet-preview.html release-assets/
+          cp dist-ggbond-preview/OddPet-preview.html release-assets/
       - uses: actions/upload-artifact@v4
         with:
           name: packages-${{ matrix.platform }}-${{ matrix.arch }}
@@ -148,5 +148,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --verify-tag --draft --title "GGBond Pet $RELEASE_TAG" --notes-file docs/RELEASE_NOTES.md
+          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --verify-tag --draft --title "抽象桌宠 OddPet $RELEASE_TAG" --notes-file docs/RELEASE_NOTES.md
           gh release upload "$RELEASE_TAG" release-assets/* --clobber

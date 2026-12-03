@@ -6,6 +6,7 @@ import { KuroCatEngine, type KeyboardOrientation } from './catEngine';
 import { catAudio } from './audio';
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import type { KeyboardLayoutId } from './keyboardLayout';
+import {NAIWA_REACTIONS,type NaiwaReaction} from './naiwaMotion';
 
 interface AppSettings {
   x: number | null;
@@ -15,6 +16,7 @@ interface AppSettings {
   clickThroughLocked: boolean;
   showKeyBubbles: boolean;
   gazeEnabled: boolean;
+  naiwaReactionsEnabled: boolean;
   soundEnabled: boolean;
   autostart: boolean;
   catBreed: string;
@@ -79,6 +81,7 @@ let settings: AppSettings = {
   clickThroughLocked: false,
   showKeyBubbles: true,
   gazeEnabled: true,
+  naiwaReactionsEnabled: true,
   soundEnabled: true,
   autostart: false,
   catBreed: 'hellokitty',
@@ -139,6 +142,9 @@ function syncMenuUI(): void {
   setCheck('chk-privacy', settings.privacyPasswordGuard !== false);
   setCheck('chk-bubbles', settings.showKeyBubbles);
   setCheck('chk-gaze', settings.gazeEnabled !== false);
+  setCheck('chk-naiwa', settings.naiwaReactionsEnabled !== false);
+  const naiwaControls=document.getElementById('naiwa-controls');
+  if(naiwaControls)naiwaControls.hidden=settings.catBreed!=='naiwa';
   setCheck('chk-lock', settings.clickThroughLocked);
   setCheck('chk-sound', settings.soundEnabled);
   setCheck('chk-top', settings.alwaysOnTop);
@@ -164,12 +170,13 @@ function syncMenuUI(): void {
   const headerEl = document.getElementById('menu-header');
   if (headerEl && activeCat) {
     const emoji = activeCat.emoji || '🐱';
-    headerEl.textContent = `${emoji} GGBond Pet · ${activeCat.name}`;
+    headerEl.textContent = `${emoji} 抽象桌宠 · ${activeCat.name}`;
     headerEl.style.color = activeCat.accentColor || '#c8f538';
   }
 
   engine.showKeyBubbles = settings.showKeyBubbles;
   engine.ggbond.gaze.enabled = settings.gazeEnabled !== false;
+  engine.ggbond.naiwa.enabled = settings.naiwaReactionsEnabled !== false;
   engine.setCatAppearance(activeCat?.id || 'black', activeCat);
   engine.setKeyboardConfig(kbLayout, kbOrient);
   if (!sliderDragging) {
@@ -243,7 +250,7 @@ async function createDesktopShortcut(): Promise<void> {
       hint.textContent = '✓ 已创建';
       hint.classList.add('copied');
       setTimeout(() => {
-        hint.textContent = 'GGBond Pet';
+        hint.textContent = '抽象桌宠';
         hint.classList.remove('copied');
       }, 1800);
     }
@@ -429,7 +436,7 @@ async function bootstrap(): Promise<void> {
 
   btnToastOpenEl.addEventListener('click', (e) => {
     e.stopPropagation();
-    const url = latestUpdateInfo?.releaseUrl || 'https://github.com/newsun-boki/GGBond_Pet/releases/latest';
+    const url = latestUpdateInfo?.releaseUrl || 'https://github.com/newsun-boki/OddPet/releases/latest';
     void invoke('open_release_page', { url });
   });
 
@@ -490,6 +497,13 @@ async function bootstrap(): Promise<void> {
       catList = ev.payload;
       syncMenuUI();
     }
+  });
+
+  await listen<string>('naiwa-reaction',async ev=>{
+    if(ev.payload==='stop'){engine.ggbond.stopNaiwa();return;}
+    if(!NAIWA_REACTIONS.includes(ev.payload as NaiwaReaction))return;
+    if(settings.catBreed!=='naiwa')await applySettingsPatch({catBreed:'naiwa'});
+    engine.ggbond.playNaiwa(ev.payload as NaiwaReaction);
   });
 
   await listen<InputEvent>('kuro-input', (ev) => {
@@ -562,9 +576,14 @@ async function bootstrap(): Promise<void> {
 
   menuEl.addEventListener('click', (e) => {
     const target = (e.target as HTMLElement).closest<HTMLElement>(
-      '[data-action], [data-scale], [data-breed], [data-kblayout], [data-kborient]',
+      '[data-action], [data-scale], [data-breed], [data-kblayout], [data-kborient], [data-naiwa]',
     );
     if (!target) return;
+    if(target.dataset.naiwa){
+      if(target.dataset.naiwa==='stop')engine.ggbond.stopNaiwa();
+      else if(NAIWA_REACTIONS.includes(target.dataset.naiwa as NaiwaReaction))engine.ggbond.playNaiwa(target.dataset.naiwa as NaiwaReaction);
+      closeContextMenu();return;
+    }
 
     const kbLayoutAttr = target.dataset.kblayout;
     if (kbLayoutAttr === '65' || kbLayoutAttr === '108') {
@@ -600,6 +619,9 @@ async function bootstrap(): Promise<void> {
         break;
       case 'toggle-gaze':
         void applySettingsPatch({gazeEnabled: settings.gazeEnabled === false});
+        break;
+      case 'toggle-naiwa':
+        void applySettingsPatch({naiwaReactionsEnabled:settings.naiwaReactionsEnabled===false});
         break;
       case 'toggle-bubbles':
         void applySettingsPatch({ showKeyBubbles: !settings.showKeyBubbles });

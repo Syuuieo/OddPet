@@ -1,14 +1,14 @@
 # 安装与故障排查
 
-从[本仓库 Releases](https://github.com/newsun-boki/GGBond_Pet/releases/latest) 下载，选择正确架构，不要与上游升级包混用。
+从[本仓库 Releases](https://github.com/newsun-boki/OddPet/releases/latest) 下载，选择正确架构，不要与上游升级包混用。
 
 ## macOS
 
 M 系列芯片选 ARM64 或 Universal，Intel 选 Universal。本次 ARM64 已本机启动和动画验证，Universal/Windows/Linux 为 CI 构建验证；具体范围见 README。
 
-从 v1.0.0 猪猪侠版升级时，旧应用为 `KuroCat-GGBond.app`，旧配置目录为 `kurocat-ggbond`。Friends 使用独立名称和配置，需要重新授权；旧配置不自动迁移。本地 Friends 1.1.0 → 1.1.1 保留设置。
+从 v1.0.0 猪猪侠版升级时，旧应用为 `KuroCat-GGBond.app`，旧配置目录为 `kurocat-ggbond`。Friends 使用独立名称和配置，需要重新授权；旧配置不自动迁移。KuroCat-Friends → 抽象桌宠沿用同一设置目录和应用标识，先退出旧应用再启动新应用。已启用的自启动会更新到新路径。
 
-打开 DMG，将 `KuroCat-Friends.app` 拖入 Applications。退出旧副本再启动新副本。跟随其他应用输入时，为当前应用开启“辅助功能”和“输入监控”；只运行网页预览不需要这些权限。
+打开 DMG，将 `抽象桌宠.app` 拖入 Applications。退出旧副本再启动新副本。跟随其他应用输入时，为当前应用开启“辅助功能”和“输入监控”；只运行网页预览不需要这些权限。
 
 发布包未经过 Apple 公证。确认来源、核对 SHA-256 后，按 [Apple 官方文档](https://support.apple.com/102445) 在“隐私与安全性”中对该应用选择“仍要打开”，不要全局关闭安全检查。
 
@@ -18,9 +18,9 @@ M 系列芯片选 ARM64 或 Universal，Intel 选 Universal。本次 ARM64 已�
 
 ## Windows
 
-Friends 使用独立的自启动项与 `GGBond Pet Friends.lnk` 快捷方式。
+Friends 使用独立的自启动项与 `抽象桌宠.lnk` 快捷方式。
 
-运行安装 EXE，或解压 ZIP 后运行 `KuroCat.exe`。需要 [Microsoft WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。设置、自启动注册表项和桌面快捷方式与上游隔离。
+运行安装 EXE，或解压 ZIP 后运行 `OddPet.exe`。需要 [Microsoft WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。设置、自启动注册表项和桌面快捷方式与上游隔离。
 
 普通用户权限即可驱动普通应用的输入。Windows 可能隔离管理员程序的事件，保留上游管理员重启选项但不默认提权。反作弊与独占全屏游戏不保证兼容，可使用暂停监听并隐藏。
 
@@ -29,10 +29,10 @@ Friends 使用独立的自启动项与 `GGBond Pet Friends.lnk` 快捷方式。
 根据架构选择 amd64 / arm64。
 
 ```sh
-sudo apt install ./GGBond-Pet-v1.1.1-linux-amd64.deb
+sudo apt install ./OddPet-v1.2.1-linux-amd64.deb
 # 或 AppImage
-chmod +x GGBond-Pet-v1.1.1-linux-amd64.AppImage
-./GGBond-Pet-v1.1.1-linux-amd64.AppImage
+chmod +x OddPet-v1.2.1-linux-amd64.AppImage
+./OddPet-v1.2.1-linux-amd64.AppImage
 ```
 
 没有 FUSE 时可尝试 AppImage 的 `--appimage-extract-and-run` 参数。DEB 需要 WebKitGTK 4.1 与托盘库，不要强行忽略依赖错误。X11 下使用继承的 XRecord 监听；Wayland 全局输入受会话隔离、设备权限限制，不建议把整个桌宠长期作为 root 运行。Kylin/UOS 等发行版尚未逐一实测。
