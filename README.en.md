@@ -37,12 +37,6 @@ On Mac, drag **抽象桌宠.app** to Applications, then grant Accessibility and 
 
 Mac ARM64 is locally built and launch-checked. Universal, Windows and Linux are CI build-validated, not individually hardware-tested. Mac packages are ad-hoc signed, not Apple-notarized. Verify `SHA256SUMS.txt` and follow [Apple's per-app approval](https://support.apple.com/102445) if blocked. See [installation notes](docs/INSTALL.md).
 
-## Interaction
-
-Hands reach actual keys; one hand can operate the mouse while the other types. Naiwa can laugh, think, strike keys with kung-fu movements and type while reclining. Body motion continues during input. Automatic reactions and cursor gaze have independent saved toggles.
-
-The cached WebGL mesh renderer achieved approximately 60 fps for the four Naiwa actions in a local Retina WKWebView replay. This is simulated input, not a claim about all hardware or host apps. [Validation and limitations](qa/naiwa/README.md) · [Performance](docs/PERFORMANCE.md).
-
 ## Development
 
 Requires Node.js 22+, Rust 1.100.0 and [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
