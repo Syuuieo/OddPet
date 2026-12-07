@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "抽象桌宠",
+  "productName": "练威均桌宠",
   "version": "1.2.1",
   "identifier": "local.kurocat.friends",
   "build": {
@@ -15,7 +15,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "抽象桌宠",
+        "title": "练威均桌宠",
         "width": 420,
         "height": 440,
         "resizable": false,
@@ -38,7 +38,7 @@
       "app"
     ],
     "publisher": "newsun-boki",
-    "shortDescription": "OddPet / 抽象桌宠：会跟着打字和鼠标互动的桌面小伙伴",
+    "shortDescription": "练威均桌宠：会跟着打字、鼠标互动并把文件吃进回收站的桌面小伙伴",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -71,10 +71,7 @@
     },
     "resources": [
       "../LICENSE",
-      "../NOTICE.md",
-      "../ASSET_LICENSE.md",
-      "../docs/LICENSE-KuroCat.txt",
-      "../src/assets/dafeiyu/LICENSE-MIT.txt"
+      "../NOTICE.md"
     ]
   }
 }

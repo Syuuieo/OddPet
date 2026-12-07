@@ -1,49 +1,41 @@
-fn default_gaze_enabled() -> bool { true }
-
-#[cfg(test)]
-mod reaction_settings_tests {
-    use super::*;
-
-    #[test]
-    fn old_settings_gain_reactions_without_losing_existing_preferences() {
-        let mut old = serde_json::to_value(AppSettings::default()).unwrap();
-        old.as_object_mut().unwrap().remove("naiwaReactionsEnabled");
-        old["gazeEnabled"] = serde_json::json!(false);
-        old["catBreed"] = serde_json::json!("ggbond");
-        let migrated: AppSettings = serde_json::from_value(old).unwrap();
-        assert!(migrated.naiwa_reactions_enabled);
-        assert!(!migrated.gaze_enabled);
-        assert_eq!(migrated.cat_breed, "ggbond");
-    }
-
-    #[test]
-    fn disabled_reactions_survive_save_and_reload() {
-        let mut settings = AppSettings::default();
-        settings.naiwa_reactions_enabled = false;
-        let saved = serde_json::to_string(&settings).unwrap();
-        let restored: AppSettings = serde_json::from_str(&saved).unwrap();
-        assert!(!restored.naiwa_reactions_enabled);
-    }
-}
-
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
-fn default_cat_breed() -> String {
-    "hellokitty".to_string()
-}
-
-fn default_mcp_enabled() -> bool {
-    false
+fn default_gaze_enabled() -> bool {
+    true
 }
 
 fn default_privacy_password_guard() -> bool {
     true
 }
 
-fn default_mcp_port() -> u16 {
-    27420
+fn default_volume() -> u8 {
+    80
+}
+
+fn default_muted() -> bool {
+    false
+}
+
+fn default_hunger() -> u8 {
+    6
+}
+
+fn default_hunger_stamp() -> i64 {
+    0
+}
+
+fn default_fullscreen_auto_hide() -> bool {
+    true
+}
+
+fn default_hourly_chime() -> bool {
+    true
+}
+
+fn default_rest_reminder_minutes() -> u32 {
+    45
 }
 
 pub fn default_keyboard_layout() -> String {
@@ -85,22 +77,27 @@ pub struct AppSettings {
     pub show_key_bubbles: bool,
     #[serde(default = "default_gaze_enabled")]
     pub gaze_enabled: bool,
-    #[serde(default = "default_gaze_enabled")]
-    pub naiwa_reactions_enabled: bool,
-    pub sound_enabled: bool,
     pub autostart: bool,
-    #[serde(default = "default_cat_breed")]
-    pub cat_breed: String,
-    #[serde(default = "default_mcp_enabled")]
-    pub mcp_enabled: bool,
-    #[serde(default = "default_mcp_port")]
-    pub mcp_port: u16,
     #[serde(default = "default_keyboard_layout")]
     pub keyboard_layout: String,
     #[serde(default = "default_keyboard_orientation")]
     pub keyboard_orientation: String,
     #[serde(default = "default_privacy_password_guard")]
     pub privacy_password_guard: bool,
+    #[serde(default = "default_volume")]
+    pub volume: u8,
+    #[serde(default = "default_muted")]
+    pub muted: bool,
+    #[serde(default = "default_hunger")]
+    pub hunger: u8,
+    #[serde(default = "default_hunger_stamp")]
+    pub hunger_stamp: i64,
+    #[serde(default = "default_fullscreen_auto_hide")]
+    pub fullscreen_auto_hide: bool,
+    #[serde(default = "default_hourly_chime")]
+    pub hourly_chime: bool,
+    #[serde(default = "default_rest_reminder_minutes")]
+    pub rest_reminder_minutes: u32,
 }
 
 impl Default for AppSettings {
@@ -113,15 +110,17 @@ impl Default for AppSettings {
             click_through_locked: false,
             show_key_bubbles: true,
             gaze_enabled: true,
-            naiwa_reactions_enabled: true,
-            sound_enabled: true,
             autostart: false,
-            cat_breed: default_cat_breed(),
-            mcp_enabled: default_mcp_enabled(),
-            mcp_port: default_mcp_port(),
             keyboard_layout: default_keyboard_layout(),
             keyboard_orientation: default_keyboard_orientation(),
             privacy_password_guard: default_privacy_password_guard(),
+            volume: default_volume(),
+            muted: default_muted(),
+            hunger: default_hunger(),
+            hunger_stamp: default_hunger_stamp(),
+            fullscreen_auto_hide: default_fullscreen_auto_hide(),
+            hourly_chime: default_hourly_chime(),
+            rest_reminder_minutes: default_rest_reminder_minutes(),
         }
     }
 }
@@ -161,6 +160,8 @@ pub fn load_settings() -> AppSettings {
     if let Ok(content) = fs::read_to_string(&path) {
         if let Ok(mut parsed) = serde_json::from_str::<AppSettings>(&content) {
             parsed.scale = parsed.scale.clamp(0.20, 1.50);
+            parsed.volume = parsed.volume.min(100);
+            parsed.hunger = parsed.hunger.min(10);
             return parsed;
         }
     }
@@ -208,7 +209,6 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
         if status != 0 {
             return Err(format!("RegOpenKeyExW failed with code {}", status));
         }
-
 
         let result = if enabled {
             let exe = std::env::current_exe()
@@ -302,8 +302,8 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
         let entry = format!(
             "[Desktop Entry]\n\
              Type=Application\n\
-             Name=抽象桌宠\n\
-             Comment=Minimalist desktop cat typing & mouse companion\n\
+             Name=练威均桌宠\n\
+             Comment=练威均桌面打字与吃文件小伙伴\n\
              Exec=\"{exe}\"\n\
              Icon=OddPet\n\
              Terminal=false\n\
@@ -335,13 +335,13 @@ pub fn create_desktop_shortcut() -> Result<String, String> {
 
     let script = format!(
         "$desktop = [Environment]::GetFolderPath('Desktop'); \
-         $lnk = Join-Path $desktop '抽象桌宠.lnk'; \
+         $lnk = Join-Path $desktop '练威均桌宠.lnk'; \
          $ws = New-Object -ComObject WScript.Shell; \
          $s = $ws.CreateShortcut($lnk); \
          $s.TargetPath = '{exe}'; \
          $s.WorkingDirectory = '{wd}'; \
          $s.IconLocation = '{exe},0'; \
-         $s.Description = 'OddPet / 抽象桌宠'; \
+         $s.Description = '练威均桌宠'; \
          $s.Save(); \
          Write-Output $lnk",
         exe = exe_str,
@@ -370,4 +370,37 @@ pub fn create_desktop_shortcut() -> Result<String, String> {
 #[cfg(not(windows))]
 pub fn create_desktop_shortcut() -> Result<String, String> {
     Ok("Desktop shortcut is managed via Applications on this OS".to_string())
+}
+
+#[cfg(test)]
+mod settings_tests {
+    use super::*;
+
+    #[test]
+    fn old_settings_migrate_cleanly() {
+        let legacy = serde_json::json!({
+            "x": 100,
+            "y": 200,
+            "scale": 0.9,
+            "alwaysOnTop": true,
+            "clickThroughLocked": false,
+            "showKeyBubbles": true,
+            "gazeEnabled": false,
+            "autostart": false,
+            "catBreed": "lianweijun",
+            "mcpEnabled": true,
+            "soundEnabled": false
+        });
+        let migrated: AppSettings = serde_json::from_value(legacy).unwrap();
+        assert!(!migrated.gaze_enabled);
+        assert_eq!(migrated.x, Some(100));
+        assert_eq!(migrated.scale, 0.9);
+        assert_eq!(migrated.volume, 80);
+        assert!(!migrated.muted);
+        assert_eq!(migrated.hunger, 6);
+        assert_eq!(migrated.hunger_stamp, 0);
+        assert!(migrated.fullscreen_auto_hide);
+        assert!(migrated.hourly_chime);
+        assert_eq!(migrated.rest_reminder_minutes, 45);
+    }
 }

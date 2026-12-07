@@ -1,12 +1,10 @@
 import './style.css';
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { KuroCatEngine, type KeyboardOrientation } from './catEngine';
-import { catAudio } from './audio';
-import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import type { KeyboardLayoutId } from './keyboardLayout';
-import {NAIWA_REACTIONS,type NaiwaReaction} from './naiwaMotion';
+import { petAudio } from './petAudio';
 
 interface AppSettings {
   x: number | null;
@@ -16,15 +14,17 @@ interface AppSettings {
   clickThroughLocked: boolean;
   showKeyBubbles: boolean;
   gazeEnabled: boolean;
-  naiwaReactionsEnabled: boolean;
-  soundEnabled: boolean;
   autostart: boolean;
-  catBreed: string;
-  mcpEnabled: boolean;
-  mcpPort: number;
   keyboardLayout: KeyboardLayoutId;
   keyboardOrientation: KeyboardOrientation;
   privacyPasswordGuard: boolean;
+  volume: number;
+  muted: boolean;
+  hunger: number;
+  hungerStamp: number;
+  fullscreenAutoHide: boolean;
+  hourlyChime: boolean;
+  restReminderMinutes: number;
 }
 
 type InputEvent =
@@ -44,34 +44,19 @@ interface WindowCursorInfo {
   altOverride?: boolean;
 }
 
-interface UpdateInfo {
-  currentVersion: string;
-  latestVersion: string;
-  hasUpdate: boolean;
-  releaseUrl: string;
-  assetName: string | null;
-  downloadUrl: string | null;
-  assetSha256: string | null;
-  assetSize: number | null;
-  installKind: string;
-  notesSummary: string;
-}
+type PetPhysicsPayload = string | { kind?: string; state?: string };
 
-interface UpdateProgressEvent {
-  stage: string;
-  message: string;
-  info: UpdateInfo | null;
-}
-
-let appVersion = '4.7.0';
-let latestUpdateInfo: UpdateInfo | null = null;
-let updateBusy = false;
-let dismissedVersion: string | null = null;
 let toastAutoHideTimer: number | null = null;
+let eatAutoHideTimer: number | null = null;
 let sliderDragging = false;
+let volSliderDragging = false;
 let altOverride = false;
 let lastKnownLockState: boolean | null = null;
-let syncWin7OverlayFn: ((focusMenu?: boolean) => void) | null = null;
+let pendingEatPath: string | null = null;
+
+let lastActivityAt = performance.now();
+let lastRestNoticeAt = Date.now();
+let lastChimeHour = -1;
 
 let settings: AppSettings = {
   x: null,
@@ -81,46 +66,138 @@ let settings: AppSettings = {
   clickThroughLocked: false,
   showKeyBubbles: true,
   gazeEnabled: true,
-  naiwaReactionsEnabled: true,
-  soundEnabled: true,
   autostart: false,
-  catBreed: 'hellokitty',
-  mcpEnabled: false,
-  mcpPort: 27420,
   keyboardLayout: '65',
   keyboardOrientation: 'viewer',
   privacyPasswordGuard: true,
+  volume: 80,
+  muted: false,
+  hunger: 6,
+  hungerStamp: Date.now(),
+  fullscreenAutoHide: true,
+  hourlyChime: true,
+  restReminderMinutes: 45,
 };
-
-let catList: CatSkinConfig[] = [...DEFAULT_BUILTIN_CATS];
 
 const canvas = document.getElementById('pet-canvas') as HTMLCanvasElement;
 const menuEl = document.getElementById('context-menu') as HTMLDivElement;
-const breedPillsEl = document.getElementById('breed-pills') as HTMLDivElement;
 const scaleSliderEl = document.getElementById('scale-slider') as HTMLInputElement;
 const scaleValueEl = document.getElementById('scale-value') as HTMLButtonElement;
-const updateToastEl = document.getElementById('update-toast') as HTMLDivElement;
-const updateToastTextEl = document.getElementById('update-toast-text') as HTMLSpanElement;
-const btnToastInstallEl = document.getElementById('btn-toast-install') as HTMLButtonElement;
-const btnToastOpenEl = document.getElementById('btn-toast-open') as HTMLButtonElement;
+const statusToastEl = document.getElementById('status-toast') as HTMLDivElement;
+const statusToastTextEl = document.getElementById('status-toast-text') as HTMLSpanElement;
 const btnToastCloseEl = document.getElementById('btn-toast-close') as HTMLButtonElement;
+
+const hungerTextEl = document.getElementById('hunger-text') as HTMLDivElement | null;
+const hungerBarFillEl = document.getElementById('hunger-bar-fill') as HTMLDivElement | null;
+const volSliderEl = document.getElementById('vol-slider') as HTMLInputElement | null;
+const volValueEl = document.getElementById('vol-value') as HTMLSpanElement | null;
+const volDownEl = document.getElementById('vol-down') as HTMLButtonElement | null;
+const volUpEl = document.getElementById('vol-up') as HTMLButtonElement | null;
+const volMuteEl = document.getElementById('vol-mute') as HTMLButtonElement | null;
+
+const eatBubbleEl = document.getElementById('eat-bubble') as HTMLDivElement;
+const eatBubbleTextEl = document.getElementById('eat-bubble-text') as HTMLDivElement;
+const eatBubbleActionsEl = document.getElementById('eat-bubble-actions') as HTMLDivElement;
+const btnEatYesEl = document.getElementById('btn-eat-yes') as HTMLButtonElement;
+const btnEatNoEl = document.getElementById('btn-eat-no') as HTMLButtonElement;
+
 const engine = new KuroCatEngine(canvas);
 
-function renderBreedPills(): void {
-  if (!breedPillsEl) return;
-  breedPillsEl.innerHTML = '';
-  for (const cat of catList) {
-    const btn = document.createElement('button');
-    btn.className = 'breed-pill';
-    btn.dataset.breed = cat.id;
-    const emoji = cat.emoji ? `${cat.emoji} ` : '🐱 ';
-    btn.textContent = `${emoji}${cat.name}`;
-    const accent = cat.accentColor || (cat.id === 'ragdoll' ? '#7ac7ff' : '#c8f538');
-    btn.style.setProperty('--pill-accent', accent);
-    btn.classList.toggle('active', cat.id === settings.catBreed);
-    breedPillsEl.appendChild(btn);
+async function safeInvoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T | undefined> {
+  try {
+    return await invoke<T>(cmd, args);
+  } catch {
+    return undefined;
   }
 }
+
+async function safeListen<T>(
+  event: string,
+  handler: (ev: { payload: T }) => void,
+): Promise<UnlistenFn | undefined> {
+  try {
+    return await listen<T>(event, handler);
+  } catch {
+    return undefined;
+  }
+}
+
+function noteActivity(): void {
+  lastActivityAt = performance.now();
+  if (engine.ggbond.isSleeping) {
+    engine.ggbond.wakeUp();
+  }
+}
+
+function formatHungerBar(hunger: number): string {
+  const h = Math.max(0, Math.min(10, Math.round(hunger)));
+  return `饥饿 ${'▓'.repeat(h)}${'░'.repeat(10 - h)} ${h}/10`;
+}
+
+function shortName(path: string): string {
+  const cleaned = path.replace(/[\\/]+$/, '');
+  const parts = cleaned.split(/[\\/]/);
+  const name = parts[parts.length - 1] || path;
+  return name.length > 18 ? `${name.slice(0, 16)}…` : name;
+}
+
+function hideEatBubble(): void {
+  if (eatAutoHideTimer !== null) {
+    window.clearTimeout(eatAutoHideTimer);
+    eatAutoHideTimer = null;
+  }
+  eatBubbleEl.classList.add('hidden');
+  eatBubbleActionsEl.classList.add('hidden');
+  pendingEatPath = null;
+  if (menuEl.classList.contains('hidden')) {
+    void safeInvoke('set_menu_open', { open: false });
+  }
+}
+
+function showEatBubble(text: string, options: { confirm?: boolean; autoHideMs?: number } = {}): void {
+  if (eatAutoHideTimer !== null) {
+    window.clearTimeout(eatAutoHideTimer);
+    eatAutoHideTimer = null;
+  }
+  if (!text) {
+    hideEatBubble();
+    return;
+  }
+  eatBubbleTextEl.textContent = text;
+  eatBubbleActionsEl.classList.toggle('hidden', !options.confirm);
+  eatBubbleEl.classList.remove('hidden');
+  if (options.confirm) {
+    void safeInvoke('set_menu_open', { open: true });
+  }
+  if (options.autoHideMs && options.autoHideMs > 0) {
+    eatAutoHideTimer = window.setTimeout(() => hideEatBubble(), options.autoHideMs);
+  }
+}
+
+function confirmEatPath(path: string): void {
+  if (engine.ggbond.isEatingActive) return;
+  noteActivity();
+  pendingEatPath = path;
+  const label = shortName(path);
+  engine.ggbond.startConfirmEat(label);
+  showEatBubble(`这个「${label}」\n真的要让我一口吃掉吗？`, { confirm: true });
+}
+
+async function pickAndConfirmFile(): Promise<void> {
+  const picked = await safeInvoke<string | null>('pick_file_to_eat');
+  if (picked) {
+    confirmEatPath(picked);
+  }
+}
+
+engine.ggbond.onEatBubble = (text) => {
+  if (!text) hideEatBubble();
+  else showEatBubble(text, { confirm: false });
+};
+
+engine.ggbond.onSpawnCrowd = () => {
+  void safeInvoke('spawn_crowd_clones');
+};
 
 function updateScaleSliderVisual(scaleVal: number): void {
   const pctNum = Math.round(Math.max(20, Math.min(150, scaleVal * 100)));
@@ -134,6 +211,36 @@ function updateScaleSliderVisual(scaleVal: number): void {
   }
 }
 
+function updateVolumeUI(volume: number, muted: boolean): void {
+  const pct = Math.max(0, Math.min(100, Math.round(volume)));
+  if (volSliderEl && !volSliderDragging) {
+    volSliderEl.value = String(pct);
+    volSliderEl.style.setProperty('--pct', `${pct}%`);
+  }
+  if (volValueEl) {
+    volValueEl.textContent = `${pct}%`;
+  }
+  if (volMuteEl) {
+    volMuteEl.textContent = muted || pct === 0 ? '🔇' : '🔊';
+    volMuteEl.classList.toggle('muted', muted);
+  }
+  petAudio.setVolume(pct);
+  petAudio.setMuted(muted);
+}
+
+function updateHungerUI(hunger: number): void {
+  const h = Math.max(0, Math.min(10, Math.round(hunger)));
+  if (hungerTextEl) {
+    hungerTextEl.textContent = formatHungerBar(h);
+    hungerTextEl.classList.toggle('low', h < 3);
+  }
+  if (hungerBarFillEl) {
+    hungerBarFillEl.style.width = `${h * 10}%`;
+    hungerBarFillEl.classList.toggle('low', h < 3);
+  }
+  engine.ggbond.setHungry(h < 3);
+}
+
 function syncMenuUI(): void {
   const setCheck = (id: string, on: boolean) => {
     const el = document.getElementById(id);
@@ -142,14 +249,14 @@ function syncMenuUI(): void {
   setCheck('chk-privacy', settings.privacyPasswordGuard !== false);
   setCheck('chk-bubbles', settings.showKeyBubbles);
   setCheck('chk-gaze', settings.gazeEnabled !== false);
-  setCheck('chk-naiwa', settings.naiwaReactionsEnabled !== false);
-  const naiwaControls=document.getElementById('naiwa-controls');
-  if(naiwaControls)naiwaControls.hidden=settings.catBreed!=='naiwa';
   setCheck('chk-lock', settings.clickThroughLocked);
-  setCheck('chk-sound', settings.soundEnabled);
   setCheck('chk-top', settings.alwaysOnTop);
   setCheck('chk-autostart', settings.autostart);
-  setCheck('chk-mcp', settings.mcpEnabled);
+  setCheck('chk-fullscreen-hide', settings.fullscreenAutoHide !== false);
+  setCheck('chk-hourly-chime', settings.hourlyChime !== false);
+
+  updateHungerUI(settings.hunger ?? 6);
+  updateVolumeUI(settings.volume ?? 80, Boolean(settings.muted));
 
   if (!sliderDragging) {
     updateScaleSliderVisual(settings.scale);
@@ -164,288 +271,222 @@ function syncMenuUI(): void {
     btn.classList.toggle('active', btn.dataset.kborient === kbOrient);
   });
 
-  const activeCat = catList.find((c) => c.id === settings.catBreed) ?? catList[0];
-  renderBreedPills();
-
-  const headerEl = document.getElementById('menu-header');
-  if (headerEl && activeCat) {
-    const emoji = activeCat.emoji || '🐱';
-    headerEl.textContent = `${emoji} 抽象桌宠 · ${activeCat.name}`;
-    headerEl.style.color = activeCat.accentColor || '#c8f538';
-  }
+  const restVal = String(settings.restReminderMinutes ?? 45);
+  document.querySelectorAll<HTMLButtonElement>('[data-rest]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.rest === restVal);
+  });
 
   engine.showKeyBubbles = settings.showKeyBubbles;
   engine.ggbond.gaze.enabled = settings.gazeEnabled !== false;
-  engine.ggbond.naiwa.enabled = settings.naiwaReactionsEnabled !== false;
-  engine.setCatAppearance(activeCat?.id || 'black', activeCat);
   engine.setKeyboardConfig(kbLayout, kbOrient);
   if (!sliderDragging) {
     engine.setRenderScale(settings.scale);
   }
-  catAudio.setEnabled(settings.soundEnabled);
 }
 
 function closeContextMenu(): void {
   if (!menuEl.classList.contains('hidden')) {
     menuEl.classList.add('hidden');
-    void invoke('set_menu_open', { open: false });
-    syncWin7OverlayFn?.(false);
+    if (eatBubbleActionsEl.classList.contains('hidden')) {
+      void safeInvoke('set_menu_open', { open: false });
+    }
   }
 }
 
 function openContextMenu(clientX: number, clientY: number): void {
   syncMenuUI();
   menuEl.classList.remove('hidden');
-  void invoke('set_menu_open', { open: true });
+  void safeInvoke('set_menu_open', { open: true });
 
   const rect = menuEl.getBoundingClientRect();
   const maxX = Math.max(8, window.innerWidth - rect.width - 8);
   const maxY = Math.max(8, window.innerHeight - rect.height - 8);
   menuEl.style.left = `${Math.max(8, Math.min(clientX, maxX))}px`;
   menuEl.style.top = `${Math.max(8, Math.min(clientY, maxY))}px`;
-  syncWin7OverlayFn?.(true);
 }
 
 async function applySettingsPatch(patch: Partial<AppSettings>): Promise<void> {
   settings = { ...settings, ...patch };
   syncMenuUI();
-  settings = await invoke<AppSettings>('update_settings', { patch: settings });
-  syncMenuUI();
-}
-
-async function copyMcpConfig(): Promise<void> {
-  const hint = document.getElementById('mcp-copy-hint');
-  try {
-    const jsonText = await invoke<string>('get_mcp_config');
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(jsonText);
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = jsonText;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    }
-    if (hint) {
-      hint.textContent = '✓ 已复制';
-      hint.classList.add('copied');
-      setTimeout(() => {
-        hint.textContent = 'AI 捏猫';
-        hint.classList.remove('copied');
-      }, 1800);
-    }
-  } catch (err) {
-    console.error('Failed to copy MCP config:', err);
+  const updated = await safeInvoke<AppSettings>('update_settings', { patch: settings });
+  if (updated) {
+    settings = updated;
+    syncMenuUI();
   }
 }
 
 async function createDesktopShortcut(): Promise<void> {
   const hint = document.getElementById('shortcut-hint');
-  try {
-    await invoke<string>('create_desktop_shortcut');
-    if (hint) {
-      hint.textContent = '✓ 已创建';
-      hint.classList.add('copied');
-      setTimeout(() => {
-        hint.textContent = '抽象桌宠';
-        hint.classList.remove('copied');
-      }, 1800);
+  const res = await safeInvoke<string>('create_desktop_shortcut');
+  if (res !== undefined && hint) {
+    hint.textContent = '✓ 已创建';
+    hint.classList.add('copied');
+    setTimeout(() => {
+      hint.textContent = '练威均桌宠';
+      hint.classList.remove('copied');
+    }, 1800);
+  }
+}
+
+function hideStatusToast(): void {
+  if (toastAutoHideTimer !== null) {
+    window.clearTimeout(toastAutoHideTimer);
+    toastAutoHideTimer = null;
+  }
+  statusToastEl.classList.add('hidden');
+}
+
+function showStatusToast(text: string, autoHideMs = 2600): void {
+  if (toastAutoHideTimer !== null) {
+    window.clearTimeout(toastAutoHideTimer);
+    toastAutoHideTimer = null;
+  }
+  statusToastTextEl.textContent = text;
+  statusToastEl.classList.remove('hidden');
+  toastAutoHideTimer = window.setTimeout(() => hideStatusToast(), autoHideMs);
+}
+
+function startTimers(): void {
+  // 10-minute hunger decay
+  window.setInterval(() => {
+    const cur = settings.hunger ?? 6;
+    const next = Math.max(0, cur - 1);
+    void applySettingsPatch({ hunger: next, hungerStamp: Date.now() });
+    if (next < 3) {
+      engine.ggbond.setHungry(true);
+      showEatBubble('肚子咕咕叫了…快喂我吃个废文件吧！', { autoHideMs: 4200 });
     }
-  } catch (err) {
-    console.error('Failed to create desktop shortcut:', err);
-  }
-}
+  }, 10 * 60 * 1000);
 
-function setUpdateHint(text: string, mode: 'default' | 'ready' | 'error' = 'default'): void {
-  const hint = document.getElementById('update-hint');
-  if (!hint) return;
-  hint.textContent = text;
-  hint.classList.remove('update-ready', 'update-error');
-  if (mode === 'ready') hint.classList.add('update-ready');
-  else if (mode === 'error') hint.classList.add('update-error');
-}
+  // Hourly :00 chime & rest reminder check every 30s
+  window.setInterval(() => {
+    const now = new Date();
+    if (settings.hourlyChime !== false && now.getMinutes() === 0 && lastChimeHour !== now.getHours()) {
+      lastChimeHour = now.getHours();
+      showEatBubble(`整点报时：现在是 ${now.getHours()}:00 啦，喝口水吧！`, { autoHideMs: 5000 });
+    }
 
-function hideUpdateToast(): void {
-  if (toastAutoHideTimer !== null) {
-    window.clearTimeout(toastAutoHideTimer);
-    toastAutoHideTimer = null;
-  }
-  if (!updateToastEl.classList.contains('hidden')) {
-    updateToastEl.classList.add('hidden');
-    void invoke('set_update_banner_open', { open: false });
-    syncWin7OverlayFn?.(false);
-  }
-}
+    const restMins = settings.restReminderMinutes ?? 0;
+    if (restMins > 0 && Date.now() - lastRestNoticeAt >= restMins * 60 * 1000) {
+      lastRestNoticeAt = Date.now();
+      showEatBubble(`已经连续专注 ${restMins} 分钟啦，起来伸个懒腰吧！`, { autoHideMs: 6000 });
+    }
+  }, 30 * 1000);
 
-function showUpdateToast(
-  text: string,
-  options: { showInstall?: boolean; showOpen?: boolean; autoHideMs?: number; busy?: boolean } = {},
-): void {
-  if (toastAutoHideTimer !== null) {
-    window.clearTimeout(toastAutoHideTimer);
-    toastAutoHideTimer = null;
-  }
-  updateToastTextEl.textContent = text;
-  btnToastInstallEl.classList.toggle('hidden', !options.showInstall);
-  btnToastInstallEl.disabled = Boolean(options.busy);
-  btnToastOpenEl.classList.toggle('hidden', !options.showOpen);
-  updateToastEl.classList.remove('hidden');
-  void invoke('set_update_banner_open', { open: true });
-  requestAnimationFrame(() => syncWin7OverlayFn?.(false));
-
-  if (options.autoHideMs && options.autoHideMs > 0) {
-    toastAutoHideTimer = window.setTimeout(() => {
-      hideUpdateToast();
-    }, options.autoHideMs);
-  }
-}
-
-function handleUpdateProgressEvent(ev: UpdateProgressEvent, fromManual = false): void {
-  if (ev.info) {
-    latestUpdateInfo = ev.info;
-    appVersion = ev.info.currentVersion || appVersion;
-  }
-
-  switch (ev.stage) {
-    case 'checking':
-      updateBusy = true;
-      setUpdateHint('检测中...');
-      showUpdateToast('🔍 正在检查新版本...', { busy: true });
-      break;
-    case 'available':
-      updateBusy = false;
-      if (latestUpdateInfo?.hasUpdate) {
-        const ver = latestUpdateInfo.latestVersion;
-        setUpdateHint(`⬆ v${ver}`, 'ready');
-        if (fromManual || dismissedVersion !== ver) {
-          showUpdateToast(`✨ 发现新版本 v${ver}`, {
-            showInstall: Boolean(latestUpdateInfo.downloadUrl),
-            showOpen: !latestUpdateInfo.downloadUrl,
-          });
-        }
-      }
-      break;
-    case 'up_to_date':
-      updateBusy = false;
-      setUpdateHint(`✓ v${appVersion}`);
-      showUpdateToast(`✓ 已是最新版本 v${appVersion}`, { autoHideMs: 2600 });
-      break;
-    case 'downloading':
-    case 'verifying':
-    case 'installing':
-      updateBusy = true;
-      setUpdateHint('更新中...', 'ready');
-      showUpdateToast(`⏳ ${ev.message}`, { busy: true });
-      break;
-    case 'error':
-      updateBusy = false;
-      setUpdateHint('检查失败', 'error');
-      showUpdateToast(`⚠ ${ev.message}`, {
-        showOpen: true,
-        autoHideMs: 5200,
-      });
-      break;
-  }
-}
-
-async function triggerInstallUpdate(): Promise<void> {
-  if (updateBusy || !latestUpdateInfo || !latestUpdateInfo.hasUpdate) return;
-  updateBusy = true;
-  closeContextMenu();
-  showUpdateToast(`⏳ 正在下载 v${latestUpdateInfo.latestVersion}...`, { busy: true });
-  setUpdateHint('下载中...', 'ready');
-  try {
-    await invoke('install_update', { info: latestUpdateInfo });
-  } catch (err) {
-    updateBusy = false;
-    const msg = typeof err === 'string' ? err : String(err);
-    setUpdateHint('更新失败', 'error');
-    showUpdateToast(`⚠ ${msg}`, { showOpen: true, autoHideMs: 6500 });
-  }
-}
-
-async function triggerManualUpdateCheck(): Promise<void> {
-  if (updateBusy) return;
-  // If we already know an update is ready, clicking the menu item immediately starts installing it!
-  if (latestUpdateInfo?.hasUpdate && latestUpdateInfo.downloadUrl) {
-    await triggerInstallUpdate();
-    return;
-  }
-  updateBusy = true;
-  setUpdateHint('检测中...');
-  closeContextMenu();
-  showUpdateToast('🔍 正在检查新版本...', { busy: true });
-  try {
-    const info = await invoke<UpdateInfo>('check_for_update');
-    handleUpdateProgressEvent(
-      {
-        stage: info.hasUpdate ? 'available' : 'up_to_date',
-        message: info.hasUpdate
-          ? `发现新版本 v${info.latestVersion}`
-          : `已是最新版本 v${info.currentVersion}`,
-        info,
-      },
-      true,
-    );
-  } catch (err) {
-    const msg = typeof err === 'string' ? err : String(err);
-    handleUpdateProgressEvent({ stage: 'error', message: msg, info: null }, true);
-  }
+  // 3-minute idle sleep check every 10s
+  window.setInterval(() => {
+    if (
+      performance.now() - lastActivityAt >= 3 * 60 * 1000 &&
+      !engine.ggbond.isSleeping &&
+      !engine.ggbond.isAirborne &&
+      !engine.ggbond.isEatingActive
+    ) {
+      engine.ggbond.setSleep(true);
+    }
+  }, 10 * 1000);
 }
 
 async function bootstrap(): Promise<void> {
   engine.start();
 
-  // Hide Windows-only desktop shortcut button on macOS
   if (/Mac/i.test(navigator.platform) || /Macintosh/i.test(navigator.userAgent)) {
     const shortcutBtn = document.getElementById('btn-desktop-shortcut');
     if (shortcutBtn) shortcutBtn.style.display = 'none';
   }
 
-  try {
-    const [loadedSettings, loadedCats, loadedVer] = await Promise.all([
-      invoke<AppSettings>('get_settings'),
-      invoke<CatSkinConfig[]>('get_cats'),
-      invoke<string>('get_app_version'),
-    ]);
-    settings = loadedSettings;
+  const loaded = await safeInvoke<AppSettings>('get_settings');
+  if (loaded) {
+    settings = { ...settings, ...loaded };
     lastKnownLockState = settings.clickThroughLocked;
-    if (Array.isArray(loadedCats) && loadedCats.length > 0) {
-      catList = loadedCats;
-    }
-    if (loadedVer) {
-      appVersion = loadedVer;
-      setUpdateHint(`v${appVersion}`);
-    }
-    syncMenuUI();
-  } catch (err) {
-    console.error('Failed to load settings or cats:', err);
   }
-
-  await listen<UpdateProgressEvent>('kuro-update-status', (ev) => {
-    handleUpdateProgressEvent(ev.payload, false);
-  });
-
-  btnToastInstallEl.addEventListener('click', (e) => {
-    e.stopPropagation();
-    void triggerInstallUpdate();
-  });
-
-  btnToastOpenEl.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const url = latestUpdateInfo?.releaseUrl || 'https://github.com/newsun-boki/OddPet/releases/latest';
-    void invoke('open_release_page', { url });
-  });
+  syncMenuUI();
+  startTimers();
 
   btnToastCloseEl.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (latestUpdateInfo?.hasUpdate) {
-      dismissedVersion = latestUpdateInfo.latestVersion;
-    }
-    hideUpdateToast();
+    hideStatusToast();
+  });
+
+  btnEatYesEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    noteActivity();
+    const targetPath = pendingEatPath;
+    if (!targetPath) return;
+    const label = shortName(targetPath);
+    eatBubbleActionsEl.classList.add('hidden');
+    void safeInvoke('set_menu_open', { open: false });
+    engine.ggbond.startSwallow(label, async () => {
+      try {
+        await invoke('move_to_recycle_bin', { path: targetPath });
+        const nextHunger = Math.min(10, (settings.hunger ?? 6) + 1);
+        await applySettingsPatch({ hunger: nextHunger, hungerStamp: Date.now() });
+        if (nextHunger >= 10) {
+          engine.ggbond.triggerStuffed();
+        } else {
+          engine.ggbond.startChew();
+        }
+      } catch {
+        engine.ggbond.failEat();
+        showEatBubble('咬不动它…\n可能没有权限哦。', { autoHideMs: 2600 });
+      }
+    });
+  });
+
+  btnEatNoEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    noteActivity();
+    engine.ggbond.cancelEat();
+    pendingEatPath = null;
+    void safeInvoke('set_menu_open', { open: false });
+    showEatBubble('哼，那我就不吃了～', { autoHideMs: 1500 });
+  });
+
+  try {
+    await getCurrentWindow().onDragDropEvent((event) => {
+      if (event.payload.type === 'drop' && event.payload.paths.length > 0) {
+        confirmEatPath(event.payload.paths[0]);
+      }
+    });
+  } catch {
+    // Ignored outside Tauri runtime
+  }
+
+  if (volSliderEl) {
+    volSliderEl.addEventListener('pointerdown', () => {
+      volSliderDragging = true;
+    });
+    volSliderEl.addEventListener('input', () => {
+      volSliderDragging = true;
+      const nextVol = Math.max(0, Math.min(100, Number(volSliderEl.value)));
+      volSliderEl.style.setProperty('--pct', `${nextVol}%`);
+      updateVolumeUI(nextVol, settings.muted);
+    });
+    const commitVol = () => {
+      volSliderDragging = false;
+      const nextVol = Math.max(0, Math.min(100, Number(volSliderEl.value)));
+      void applySettingsPatch({ volume: nextVol });
+    };
+    volSliderEl.addEventListener('change', commitVol);
+    volSliderEl.addEventListener('pointerup', () => {
+      volSliderDragging = false;
+    });
+  }
+
+  volDownEl?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const nextVol = Math.max(0, (settings.volume ?? 80) - 5);
+    void applySettingsPatch({ volume: nextVol });
+  });
+
+  volUpEl?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const nextVol = Math.min(100, (settings.volume ?? 80) + 5);
+    void applySettingsPatch({ volume: nextVol });
+  });
+
+  volMuteEl?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    void applySettingsPatch({ muted: !settings.muted });
   });
 
   if (scaleSliderEl) {
@@ -478,36 +519,48 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  await listen<AppSettings>('kuro-settings', (ev) => {
+  await safeListen<AppSettings>('kuro-settings', (ev) => {
     const prevLock = lastKnownLockState;
-    settings = ev.payload;
+    settings = { ...settings, ...ev.payload };
     lastKnownLockState = settings.clickThroughLocked;
     syncMenuUI();
     if (prevLock !== null && prevLock !== settings.clickThroughLocked) {
       if (settings.clickThroughLocked) {
-        showUpdateToast('🔒 已锁定穿透（按住 Alt 点击或 ^ 托盘解锁）', { autoHideMs: 4200 });
+        showStatusToast('🔒 已锁定穿透（按住 Alt 点击或托盘解锁）', 4200);
       } else {
-        showUpdateToast('🔓 已解除穿透，可直接拖动或右键', { autoHideMs: 2200 });
+        showStatusToast('🔓 已解除穿透，可直接拖动或右键', 2200);
       }
     }
   });
 
-  await listen<CatSkinConfig[]>('kuro-cats', (ev) => {
-    if (Array.isArray(ev.payload) && ev.payload.length > 0) {
-      catList = ev.payload;
-      syncMenuUI();
+  await safeListen('pet-feed-file', () => {
+    void pickAndConfirmFile();
+  });
+
+  await safeListen<PetPhysicsPayload>('pet-physics', (ev) => {
+    const kind =
+      typeof ev.payload === 'string' ? ev.payload : (ev.payload?.kind ?? ev.payload?.state ?? '');
+    switch (kind) {
+      case 'falling':
+        engine.ggbond.setAirborne(true);
+        break;
+      case 'landed-cry':
+        engine.ggbond.setAirborne(false);
+        engine.ggbond.triggerLandCry();
+        break;
+      case 'edge-right':
+        engine.ggbond.setAirborne(false);
+        engine.ggbond.setEdgePeek(true);
+        break;
+      case 'edge-restore':
+        engine.ggbond.setEdgePeek(false);
+        break;
     }
   });
 
-  await listen<string>('naiwa-reaction',async ev=>{
-    if(ev.payload==='stop'){engine.ggbond.stopNaiwa();return;}
-    if(!NAIWA_REACTIONS.includes(ev.payload as NaiwaReaction))return;
-    if(settings.catBreed!=='naiwa')await applySettingsPatch({catBreed:'naiwa'});
-    engine.ggbond.playNaiwa(ev.payload as NaiwaReaction);
-  });
-
-  await listen<InputEvent>('kuro-input', (ev) => {
+  await safeListen<InputEvent>('kuro-input', (ev) => {
     const p = ev.payload;
+    noteActivity();
     switch (p.kind) {
       case 'keyDown':
         engine.onKeyDown(p.vk, p.repeat);
@@ -533,36 +586,124 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  await listen<boolean>('kuro-privacy', (ev) => {
+  await safeListen<boolean>('kuro-privacy', (ev) => {
     engine.setPrivacyMode(Boolean(ev.payload));
   });
 
-  await listen<WindowCursorInfo>('kuro-cursor', (ev) => {
+  await safeListen<WindowCursorInfo>('kuro-cursor', (ev) => {
     const c = ev.payload;
     altOverride = Boolean(c.altOverride);
-    engine.onWindowCursor(c.relX, c.relY, c.overCat);
     const interactive = !settings.clickThroughLocked || altOverride;
     canvas.classList.toggle('pet-hover', c.overCat && interactive);
   });
 
-  // Left-click drag to reposition transparent window
-  canvas.addEventListener('mousedown', async (e) => {
-    if (e.button === 0) {
-      closeContextMenu();
-      if (settings.clickThroughLocked && !altOverride && !e.altKey) return;
+  // Custom pointer drag-to-throw & right-edge peek
+  let dragPending = false;
+  let dragging = false;
+  let wasEdgePeeked = false;
+  let startScreenX = 0;
+  let startScreenY = 0;
+  let winStartX = 0;
+  let winStartY = 0;
+  let lastScreenX = 0;
+  let lastScreenY = 0;
+  let lastMoveTime = 0;
+  let velX = 0;
+  let velY = 0;
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    closeContextMenu();
+    noteActivity();
+    if (settings.clickThroughLocked && !altOverride && !e.altKey) return;
+
+    dragPending = true;
+    dragging = false;
+    wasEdgePeeked = engine.ggbond.isEdgePeek;
+    startScreenX = e.screenX;
+    startScreenY = e.screenY;
+    winStartX = window.screenX;
+    winStartY = window.screenY;
+    lastScreenX = e.screenX;
+    lastScreenY = e.screenY;
+    lastMoveTime = performance.now();
+    velX = 0;
+    velY = 0;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!dragPending) return;
+    const dx = e.screenX - startScreenX;
+    const dy = e.screenY - startScreenY;
+    if (!dragging && Math.hypot(dx, dy) > 5) {
+      dragging = true;
       canvas.classList.add('pet-dragging');
-      void invoke('set_dragging', { dragging: true });
-      try {
-        await getCurrentWindow().startDragging();
-      } finally {
-        canvas.classList.remove('pet-dragging');
-        void invoke('set_dragging', { dragging: false });
-        void invoke('save_window_pos');
-      }
+      void safeInvoke('set_dragging', { dragging: true });
+      engine.ggbond.setAirborne(true, 0);
+    }
+    if (dragging) {
+      const now = performance.now();
+      const dt = Math.max(8, now - lastMoveTime) / 1000;
+      const instVx = (e.screenX - lastScreenX) / dt;
+      const instVy = (e.screenY - lastScreenY) / dt;
+      velX = velX * 0.4 + instVx * 0.6;
+      velY = velY * 0.4 + instVy * 0.6;
+      lastScreenX = e.screenX;
+      lastScreenY = e.screenY;
+      lastMoveTime = now;
+
+      const tilt = Math.max(-0.35, Math.min(0.35, velX / 1800));
+      engine.ggbond.setAirborne(true, tilt);
+      void safeInvoke('move_window_to', {
+        x: Math.round(winStartX + dx),
+        y: Math.round(winStartY + dy),
+      });
     }
   });
 
-  // Right-click opens sleek dark glass settings menu
+  window.addEventListener('mouseup', (e) => {
+    if (!dragPending || e.button !== 0) return;
+    dragPending = false;
+    if (!dragging) {
+      if (wasEdgePeeked || engine.ggbond.isEdgePeek) {
+        engine.ggbond.setEdgePeek(false);
+        void safeInvoke('set_edge_peek', { peek: false });
+      }
+      return;
+    }
+
+    dragging = false;
+    canvas.classList.remove('pet-dragging');
+    void safeInvoke('set_dragging', { dragging: false });
+
+    const dx = e.screenX - startScreenX;
+    const nearRightEdge =
+      e.screenX >= window.screen.availWidth - 40 ||
+      winStartX + dx + window.innerWidth >= window.screen.availWidth - 20;
+
+    if (nearRightEdge) {
+      engine.ggbond.setAirborne(false);
+      void safeInvoke('set_edge_peek', { peek: true });
+    } else if (velY < -280) {
+      void safeInvoke('throw_pet_window', { vx: Math.round(velX), vy: Math.round(velY) });
+    } else {
+      engine.ggbond.setAirborne(false);
+      void safeInvoke('save_window_pos');
+    }
+  });
+
+  canvas.addEventListener('dblclick', (e) => {
+    if (settings.clickThroughLocked && !altOverride && !e.altKey) return;
+    if (engine.ggbond.isEdgePeek) return;
+    noteActivity();
+    const zone = engine.hitZone(e.clientX, e.clientY);
+    if (zone === 'belly') {
+      engine.ggbond.triggerBellyLaugh();
+    } else if (zone === 'head') {
+      engine.ggbond.triggerHeadSequence();
+    }
+  });
+
   canvas.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     if (settings.clickThroughLocked && !altOverride && !e.altKey) return;
@@ -576,13 +717,16 @@ async function bootstrap(): Promise<void> {
 
   menuEl.addEventListener('click', (e) => {
     const target = (e.target as HTMLElement).closest<HTMLElement>(
-      '[data-action], [data-scale], [data-breed], [data-kblayout], [data-kborient], [data-naiwa]',
+      '[data-action], [data-scale], [data-kblayout], [data-kborient], [data-rest]',
     );
     if (!target) return;
-    if(target.dataset.naiwa){
-      if(target.dataset.naiwa==='stop')engine.ggbond.stopNaiwa();
-      else if(NAIWA_REACTIONS.includes(target.dataset.naiwa as NaiwaReaction))engine.ggbond.playNaiwa(target.dataset.naiwa as NaiwaReaction);
-      closeContextMenu();return;
+
+    const restAttr = target.dataset.rest;
+    if (restAttr !== undefined) {
+      const mins = Number(restAttr);
+      lastRestNoticeAt = Date.now();
+      void applySettingsPatch({ restReminderMinutes: Number.isFinite(mins) ? mins : 45 });
+      return;
     }
 
     const kbLayoutAttr = target.dataset.kblayout;
@@ -599,29 +743,22 @@ async function bootstrap(): Promise<void> {
       return;
     }
 
-    const breedAttr = target.dataset.breed;
-    if (breedAttr) {
-      void applySettingsPatch({ catBreed: breedAttr });
-      closeContextMenu();
-      return;
-    }
-
-    const scaleAttr = target.dataset.scale;
-    if (scaleAttr) {
-      void applySettingsPatch({ scale: Number(scaleAttr) });
-      closeContextMenu();
-      return;
-    }
-
     switch (target.dataset.action) {
+      case 'feed-file':
+        closeContextMenu();
+        void pickAndConfirmFile();
+        break;
+      case 'toggle-fullscreen-hide':
+        void applySettingsPatch({ fullscreenAutoHide: settings.fullscreenAutoHide === false });
+        break;
+      case 'toggle-hourly-chime':
+        void applySettingsPatch({ hourlyChime: settings.hourlyChime === false });
+        break;
       case 'toggle-privacy':
         void applySettingsPatch({ privacyPasswordGuard: !(settings.privacyPasswordGuard !== false) });
         break;
       case 'toggle-gaze':
-        void applySettingsPatch({gazeEnabled: settings.gazeEnabled === false});
-        break;
-      case 'toggle-naiwa':
-        void applySettingsPatch({naiwaReactionsEnabled:settings.naiwaReactionsEnabled===false});
+        void applySettingsPatch({ gazeEnabled: settings.gazeEnabled === false });
         break;
       case 'toggle-bubbles':
         void applySettingsPatch({ showKeyBubbles: !settings.showKeyBubbles });
@@ -630,151 +767,24 @@ async function bootstrap(): Promise<void> {
         void applySettingsPatch({ clickThroughLocked: !settings.clickThroughLocked });
         closeContextMenu();
         break;
-      case 'toggle-sound':
-        void applySettingsPatch({ soundEnabled: !settings.soundEnabled });
-        break;
       case 'toggle-top':
         void applySettingsPatch({ alwaysOnTop: !settings.alwaysOnTop });
         break;
       case 'toggle-autostart':
         void applySettingsPatch({ autostart: !settings.autostart });
         break;
-      case 'toggle-mcp':
-        void applySettingsPatch({ mcpEnabled: !settings.mcpEnabled });
-        break;
-      case 'copy-mcp':
-        void copyMcpConfig();
-        break;
       case 'desktop-shortcut':
         void createDesktopShortcut();
         break;
-      case 'check-update':
-        void triggerManualUpdateCheck();
-        break;
       case 'reset-pos':
-        void invoke('reset_position');
+        void safeInvoke('reset_position');
         closeContextMenu();
         break;
       case 'quit':
-        void invoke('quit_app');
+        void safeInvoke('quit_app');
         break;
     }
   });
-
-  // On Windows 7/8 (where Microsoft WebView2 does not support DirectComposition alpha),
-  // stream the live 2D Canvas RGBA pixels via zero-copy binary IPC to a native Win32
-  // UpdateLayeredWindow(ULW_ALPHA) presenter window for true 256-level per-pixel anti-aliased
-  // transparency (zero white box, zero jagged edges) on both Aero and Win7 Basic desktops.
-  try {
-    const useWin7Ulw = await invoke<boolean>('is_win7_ulw_mode');
-    if (useWin7Ulw) {
-      document.documentElement.classList.add('win7-ulw-mode');
-      const petCtx = canvas.getContext('2d');
-      let win7Visible = true;
-      let frameBusy = false;
-      let lastPresentMs = 0;
-      let lastFrameKey = '';
-      let lastOverlayKey = '';
-
-      const syncWin7Overlay = (focusMenu = false) => {
-        const dpr = Math.max(window.devicePixelRatio || 1, 1);
-        const physW = Math.max(1, Math.round(window.innerWidth * dpr));
-        const physH = Math.max(1, Math.round(window.innerHeight * dpr));
-        const rects: number[] = [];
-
-        if (menuEl && !menuEl.classList.contains('hidden')) {
-          const r = menuEl.getBoundingClientRect();
-          if (r.width > 2 && r.height > 2) {
-            rects.push(
-              Math.max(0, Math.floor(r.left * dpr)),
-              Math.max(0, Math.floor(r.top * dpr)),
-              Math.min(physW, Math.ceil(r.right * dpr)),
-              Math.min(physH, Math.ceil(r.bottom * dpr)),
-              Math.round(12 * dpr),
-            );
-          }
-        }
-        if (updateToastEl && !updateToastEl.classList.contains('hidden')) {
-          const r = updateToastEl.getBoundingClientRect();
-          if (r.width > 2 && r.height > 2) {
-            const top = Math.max(0, Math.floor(r.top * dpr));
-            const bot = Math.min(physH, Math.ceil(r.bottom * dpr));
-            rects.push(
-              Math.max(0, Math.floor(r.left * dpr)),
-              top,
-              Math.min(physW, Math.ceil(r.right * dpr)),
-              bot,
-              Math.max(8, Math.round((bot - top) / 2)),
-            );
-          }
-        }
-
-        const key = rects.join(',');
-        if (!focusMenu && key === lastOverlayKey) return;
-        lastOverlayKey = key;
-        void invoke('win7_sync_overlay', { rects, focusMenu });
-      };
-      syncWin7OverlayFn = syncWin7Overlay;
-
-      await listen<{ x: number; y: number }>('kuro-win7-contextmenu', (ev) => {
-        openContextMenu(ev.payload.x, ev.payload.y);
-      });
-      await listen('kuro-win7-close-menu', () => {
-        closeContextMenu();
-      });
-      await listen<boolean>('kuro-win7-visibility', (ev) => {
-        win7Visible = Boolean(ev.payload);
-        if (win7Visible) {
-          lastFrameKey = '';
-        }
-      });
-
-      const presentWin7Frame = () => {
-        if (!win7Visible || frameBusy || !petCtx) return;
-        const now = performance.now();
-        if (now - lastPresentMs < 28) return;
-        const w = canvas.width;
-        const h = canvas.height;
-        if (w < 8 || h < 8) return;
-
-        const imgData = petCtx.getImageData(0, 0, w, h);
-        const u32 = new Uint32Array(
-          imgData.data.buffer,
-          imgData.data.byteOffset,
-          imgData.data.byteLength >>> 2,
-        );
-        let hash = 2166136261 >>> 0;
-        hash = Math.imul(hash ^ w, 16777619) >>> 0;
-        hash = Math.imul(hash ^ h, 16777619) >>> 0;
-        for (let i = 0; i < u32.length; i++) {
-          hash = Math.imul(hash ^ u32[i], 16777619) >>> 0;
-        }
-        const key = `${w}x${h}:${hash}`;
-        if (key === lastFrameKey) return;
-
-        lastFrameKey = key;
-        lastPresentMs = now;
-        frameBusy = true;
-        const payload = new Uint8Array(
-          imgData.data.buffer,
-          imgData.data.byteOffset,
-          imgData.data.byteLength,
-        );
-        void invoke('win7_present_frame', payload, {
-          headers: { 'x-w': String(w), 'x-h': String(h) },
-        }).finally(() => {
-          frameBusy = false;
-        });
-      };
-
-      engine.onAfterRender = presentWin7Frame;
-      // Kick initial presentation immediately & keep overlay bounds in sync if toast/menu resizes
-      setTimeout(presentWin7Frame, 30);
-      setInterval(() => syncWin7Overlay(false), 200);
-    }
-  } catch {
-    // Non-Win7 or unsupported: keep native transparency untouched
-  }
 }
 
 void bootstrap();

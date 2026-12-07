@@ -36,3 +36,9 @@ Tauri、Rust crates、TypeScript、Vite 及其依赖保留各自的许可。精�
 ## 更名（1.2.1）
 
 统一应用、安装包、菜单、仓库和宣传材料的名称为「抽象桌宠 / OddPet」，使用自制小怪物图标；内部兼容标识和设置目录继续沿用 Friends。更名不改变上游来源、版权和许可。
+
+## 互动、音效与物理行为参考
+
+部分桌面互动、音效与物理行为参考了开源项目 [LIN4RUN/naiwa-desktop-pet](https://github.com/LIN4RUN/naiwa-desktop-pet)（MIT 许可）：
+- 运行时音频素材：`src/assets/sounds/laugh.wav`（原仓库 `原版笑声.wav`）与 `src/assets/sounds/cry.wav`（原仓库 `cry.wav`）。
+- 互动与物理灵感：拖拽抛掷与重力落地哭泣、双击部位反应（挠痒大笑 / 敲头摇人）、右贴边偷看、饥饿度与喂食撑到、久坐/整点提醒、闲置打盹与全屏自动隐藏。

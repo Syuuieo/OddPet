@@ -15,20 +15,6 @@ body {
   font-family: "Segoe UI", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
 }
 
-/* On Windows 7/8 ULW mode, the cat renders via native 256-level UpdateLayeredWindow while
-   #context-menu and #update-toast pop in via rounded Win32 overlay regions with crisp dark surfaces. */
-html.win7-ulw-mode .context-menu {
-  background: #18191e;
-  backdrop-filter: none;
-  box-shadow: none;
-}
-
-html.win7-ulw-mode .update-toast {
-  background: #14161c;
-  backdrop-filter: none;
-  box-shadow: none;
-}
-
 #pet-canvas {
   display: block;
   width: 100vw;
@@ -37,11 +23,76 @@ html.win7-ulw-mode .update-toast {
 }
 
 #pet-canvas.pet-hover {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24'%3E%3Cpath fill='%2316171a' stroke='%23ffffff' stroke-width='1.65' stroke-linejoin='round' d='M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V10m0-4a1.5 1.5 0 0 1 3 0V11m0-2.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1.5a6.5 6.5 0 0 1-5.4-2.9l-2.6-4.1a1.5 1.5 0 0 1 2.4-1.8L7 14V7.5a1.5 1.5 0 0 1 2 0Z'/%3E%3C/svg%3E") 12 12, grab;
+  cursor: grab;
 }
 
 #pet-canvas.pet-dragging {
   cursor: grabbing;
+}
+
+.eat-bubble {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 190px;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid #58b8ff;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25);
+  color: #1e293b;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+  z-index: 9997;
+  animation: toastPop 0.18s ease-out;
+}
+
+.eat-bubble.hidden {
+  display: none;
+}
+
+.eat-bubble-text {
+  white-space: pre-line;
+  font-weight: 600;
+}
+
+.eat-bubble-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.eat-bubble-actions.hidden {
+  display: none;
+}
+
+.eat-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.eat-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.eat-btn.primary {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.eat-btn.secondary {
+  background: #e2e8f0;
+  color: #334155;
 }
 
 .context-menu {
@@ -77,10 +128,91 @@ html.win7-ulw-mode .update-toast {
   padding: 6px 10px 7px;
   font-weight: 600;
   font-size: 12px;
-  color: #c8f538;
+  color: #58b8ff;
   letter-spacing: 0.3px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   margin-bottom: 4px;
+}
+
+.menu-hunger-row {
+  padding: 5px 10px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hunger-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #e5e7eb;
+  font-variant-numeric: tabular-nums;
+}
+
+.hunger-text.low {
+  color: #fca5a5;
+}
+
+.hunger-bar-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.hunger-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #4ade80);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.hunger-bar-fill.low {
+  background: linear-gradient(90deg, #f87171, #fb923c);
+}
+
+.vol-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vol-step-btn,
+.vol-mute-btn {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e5e7eb;
+  border-radius: 5px;
+  padding: 1.5px 5px;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.vol-step-btn:hover,
+.vol-mute-btn:hover {
+  background: rgba(88, 184, 255, 0.2);
+  border-color: rgba(88, 184, 255, 0.5);
+}
+
+.vol-mute-btn.muted {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.vol-value {
+  min-width: 32px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #58b8ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-pills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
 }
 
 .menu-item {
@@ -113,7 +245,7 @@ html.win7-ulw-mode .update-toast {
 }
 
 .menu-check {
-  color: #c8f538;
+  color: #58b8ff;
   font-weight: 700;
   width: 14px;
   text-align: center;
@@ -147,40 +279,7 @@ html.win7-ulw-mode .update-toast {
 
 .menu-hint.copied {
   color: #111214;
-  background: #c8f538;
-  font-weight: 700;
-}
-
-.breed-pills {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 5px;
-  max-height: 132px;
-  overflow-y: auto;
-}
-
-.breed-pill {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: #e5e7eb;
-  border-radius: 7px;
-  padding: 5px 4px;
-  font-size: 11.5px;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: all 0.14s ease;
-}
-
-.breed-pill:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.breed-pill.active {
-  background: var(--pill-accent, #c8f538);
-  color: #111214;
-  border-color: var(--pill-accent, #c8f538);
+  background: #58b8ff;
   font-weight: 700;
 }
 
@@ -193,8 +292,8 @@ html.win7-ulw-mode .update-toast {
 .scale-value-btn {
   border: none;
   border-radius: 5px;
-  background: rgba(200, 245, 56, 0.16);
-  color: #c8f538;
+  background: rgba(88, 184, 255, 0.18);
+  color: #58b8ff;
   font-size: 11px;
   font-weight: 700;
   padding: 1.5px 6px;
@@ -203,7 +302,7 @@ html.win7-ulw-mode .update-toast {
 }
 
 .scale-value-btn:hover {
-  background: #c8f538;
+  background: #58b8ff;
   color: #111214;
 }
 
@@ -221,8 +320,8 @@ html.win7-ulw-mode .update-toast {
   border-radius: 999px;
   background: linear-gradient(
     to right,
-    #c8f538 0%,
-    #c8f538 var(--pct, 61.5%),
+    #58b8ff 0%,
+    #58b8ff var(--pct, 61.5%),
     rgba(255, 255, 255, 0.16) var(--pct, 61.5%),
     rgba(255, 255, 255, 0.16) 100%
   );
@@ -236,9 +335,9 @@ html.win7-ulw-mode .update-toast {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #c8f538;
+  background: #58b8ff;
   border: 2px solid #181a20;
-  box-shadow: 0 0 0 1px rgba(200, 245, 56, 0.7), 0 2px 6px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1px rgba(88, 184, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.45);
   cursor: grab;
   transition: transform 0.1s ease;
 }
@@ -282,49 +381,15 @@ html.win7-ulw-mode .update-toast {
 }
 
 .kb-pill:hover {
-  background: rgba(200, 245, 56, 0.18);
-  border-color: rgba(200, 245, 56, 0.45);
+  background: rgba(88, 184, 255, 0.18);
+  border-color: rgba(88, 184, 255, 0.45);
 }
 
 .kb-pill.active {
-  background: #c8f538;
+  background: #58b8ff;
   color: #111214;
-  border-color: #c8f538;
+  border-color: #58b8ff;
   font-weight: 700;
-}
-
-.scale-pill {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: #e5e7eb;
-  border-radius: 6px;
-  padding: 4px 0;
-  font-size: 11px;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.scale-pill:hover {
-  background: rgba(200, 245, 56, 0.2);
-  border-color: rgba(200, 245, 56, 0.5);
-}
-
-.scale-pill.active {
-  background: #c8f538;
-  color: #111214;
-  border-color: #c8f538;
-  font-weight: 700;
-}
-
-.menu-hint.update-ready {
-  color: #111214;
-  background: #c8f538;
-  font-weight: 700;
-}
-
-.menu-hint.update-error {
-  color: #ffd5d5;
-  background: rgba(255, 92, 92, 0.25);
 }
 
 .update-toast {
@@ -339,7 +404,7 @@ html.win7-ulw-mode .update-toast {
   padding: 6px 8px 6px 11px;
   border-radius: 999px;
   background: rgba(20, 22, 28, 0.92);
-  border: 1px solid rgba(200, 245, 56, 0.5);
+  border: 1px solid rgba(88, 184, 255, 0.5);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(12px);
   color: #f4f6f8;
@@ -359,39 +424,6 @@ html.win7-ulw-mode .update-toast {
   text-overflow: ellipsis;
   max-width: 268px;
   font-weight: 500;
-}
-
-.update-toast-btn {
-  border: none;
-  border-radius: 999px;
-  background: #c8f538;
-  color: #111214;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3.5px 9px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 0.12s ease, filter 0.12s ease;
-}
-
-.update-toast-btn:hover {
-  filter: brightness(1.06);
-  transform: translateY(-0.5px);
-}
-
-.update-toast-btn:disabled {
-  opacity: 0.65;
-  cursor: default;
-  transform: none;
-}
-
-.update-toast-btn.secondary {
-  background: rgba(255, 255, 255, 0.14);
-  color: #f3f4f6;
-}
-
-.update-toast-btn.hidden {
-  display: none;
 }
 
 .update-toast-close {

@@ -1,26 +1,46 @@
 use crate::config::AppSettings;
 use crate::{
-    apply_breed_and_save, apply_keyboard_layout_and_save, apply_keyboard_orientation_and_save,
-    apply_scale_and_save, is_pet_visible, reset_window_position, set_pet_always_on_top,
-    set_pet_visible, shutdown_pet_windows, AppState,
+    apply_keyboard_layout_and_save, apply_keyboard_orientation_and_save, apply_scale_and_save,
+    is_pet_visible, reset_window_position, set_pet_always_on_top, set_pet_visible, AppState,
 };
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Listener, Manager};
 
+fn format_hunger_label(hunger: u8) -> String {
+    let clamped = hunger.min(10) as usize;
+    let filled = "▓".repeat(clamped);
+    let empty = "░".repeat(10 - clamped);
+    format!("饥饿 {}{} {}/10", filled, empty, clamped)
+}
+
 fn default_tray_tooltip() -> &'static str {
     #[cfg(windows)]
     {
         if crate::win_is_elevated() {
-            return "抽象桌宠（管理员 · 游戏模式就绪）";
+            return "练威均桌宠（管理员 · 游戏模式就绪）";
         }
     }
-    "抽象桌宠"
+    "练威均桌宠"
 }
 
 pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
+    let hunger_status = MenuItem::with_id(
+        app,
+        "hunger_status",
+        format_hunger_label(initial.hunger),
+        false,
+        None::<&str>,
+    )?;
     let toggle_show = MenuItem::with_id(app, "toggle_show", "显示 / 隐藏桌宠", true, None::<&str>)?;
+    let feed_file = MenuItem::with_id(
+        app,
+        "feed_file",
+        "喂它吃文件（移入回收站）",
+        true,
+        None::<&str>,
+    )?;
     let pause_guard = CheckMenuItem::with_id(
         app,
         "pause_guard",
@@ -63,20 +83,36 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
         initial.privacy_password_guard,
         None::<&str>,
     )?;
-    let sound_toggle = CheckMenuItem::with_id(
-        app,
-        "sound_toggle",
-        "摸头呼噜声",
-        true,
-        initial.sound_enabled,
-        None::<&str>,
-    )?;
     let always_on_top = CheckMenuItem::with_id(
         app,
         "always_on_top",
         "始终置顶显示",
         true,
         initial.always_on_top,
+        None::<&str>,
+    )?;
+    let mute_toggle = CheckMenuItem::with_id(
+        app,
+        "mute_toggle",
+        "静音",
+        true,
+        initial.muted,
+        None::<&str>,
+    )?;
+    let fullscreen_auto_hide = CheckMenuItem::with_id(
+        app,
+        "fullscreen_auto_hide",
+        "全屏自动隐藏",
+        true,
+        initial.fullscreen_auto_hide,
+        None::<&str>,
+    )?;
+    let hourly_chime = CheckMenuItem::with_id(
+        app,
+        "hourly_chime",
+        "整点报时",
+        true,
+        initial.hourly_chime,
         None::<&str>,
     )?;
     let autostart = CheckMenuItem::with_id(
@@ -87,52 +123,6 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
         initial.autostart,
         None::<&str>,
     )?;
-    let mcp_toggle = CheckMenuItem::with_id(
-        app,
-        "mcp_toggle",
-        "开启 MCP 扩展服务",
-        true,
-        initial.mcp_enabled,
-        None::<&str>,
-    )?;
-
-    let breed_black = MenuItem::with_id(app, "breed_black", "经典小黑猫", true, None::<&str>)?;
-    let breed_ragdoll = MenuItem::with_id(app, "breed_ragdoll", "暖奶茶布偶猫", true, None::<&str>)?;
-    let breed_orange = MenuItem::with_id(app, "breed_orange", "大橘猫（虎斑）", true, None::<&str>)?;
-    let breed_calico = MenuItem::with_id(app, "breed_calico", "三花猫", true, None::<&str>)?;
-    let breed_tuxedo = MenuItem::with_id(app, "breed_tuxedo", "奶牛猫", true, None::<&str>)?;
-    let breed_siamese = MenuItem::with_id(app, "breed_siamese", "暹罗猫", true, None::<&str>)?;
-    let breed_hellokitty = MenuItem::with_id(app, "breed_hellokitty", "🎀 Hello Kitty", true, None::<&str>)?;
-    let breed_naiwa = MenuItem::with_id(app, "breed_naiwa", "🐸 奶蛙", true, None::<&str>)?;
-    let breed_ggbond = MenuItem::with_id(app, "breed_ggbond", "🐷 猪猪侠", true, None::<&str>)?;
-    let breed_dafeiyu = MenuItem::with_id(app, "breed_dafeiyu", "🐳 大肥鱼（鲸鱼娘）", true, None::<&str>)?;
-    let breed_menu = Submenu::with_items(
-        app,
-        "角色外观",
-        true,
-        &[
-            &breed_black,
-            &breed_ragdoll,
-            &breed_orange,
-            &breed_calico,
-            &breed_tuxedo,
-            &breed_siamese,
-            &breed_dafeiyu,
-            &breed_hellokitty,
-            &breed_naiwa,
-            &breed_ggbond,
-        ],
-    )?;
-
-    let naiwa_laugh=MenuItem::with_id(app,"naiwa_laugh","边敲边笑",true,None::<&str>)?;
-    let naiwa_think=MenuItem::with_id(app,"naiwa_think","托腮打字",true,None::<&str>)?;
-    let naiwa_kungfu=MenuItem::with_id(app,"naiwa_kungfu","功夫打字",true,None::<&str>)?;
-    let naiwa_lounge=MenuItem::with_id(app,"naiwa_lounge","妖娆打字",true,None::<&str>)?;
-    let naiwa_stop=MenuItem::with_id(app,"naiwa_stop","收势",true,None::<&str>)?;
-    let naiwa_auto=CheckMenuItem::with_id(app,"naiwa_auto","自动触发表情",true,initial.naiwa_reactions_enabled,None::<&str>)?;
-    let naiwa_menu=Submenu::with_items(app,"奶蛙动作",true,&[&naiwa_laugh,&naiwa_think,&naiwa_kungfu,&naiwa_lounge,&naiwa_stop,&naiwa_auto])?;
-    let naiwa_sync=naiwa_auto.clone();
-    app.listen("kuro-settings",move |ev|{if let Ok(s)=serde_json::from_str::<AppSettings>(ev.payload()){let _=naiwa_sync.set_checked(s.naiwa_reactions_enabled);}});
 
     let scale_25 = MenuItem::with_id(app, "scale_25", "25%（迷你）", true, None::<&str>)?;
     let scale_50 = MenuItem::with_id(app, "scale_50", "50%（小巧）", true, None::<&str>)?;
@@ -150,7 +140,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     let kb_65 = MenuItem::with_id(app, "kb_65", "65% 紧凑键盘", true, None::<&str>)?;
     let kb_108 = MenuItem::with_id(app, "kb_108", "108 键全尺寸（含小键盘）", true, None::<&str>)?;
     let kb_sep = PredefinedMenuItem::separator(app)?;
-    let kb_cat = MenuItem::with_id(app, "kb_cat", "面向猫咪（180° 真实视角）", true, None::<&str>)?;
+    let kb_cat = MenuItem::with_id(app, "kb_cat", "面向角色（180° 真实视角）", true, None::<&str>)?;
     let kb_viewer = MenuItem::with_id(app, "kb_viewer", "面向观众（正向字母易读）", true, None::<&str>)?;
     let kb_menu = Submenu::with_items(
         app,
@@ -162,7 +152,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     let reset_pos = MenuItem::with_id(app, "reset_pos", "重置位置到右下角", true, None::<&str>)?;
     #[cfg(windows)]
     let desktop_shortcut =
-        MenuItem::with_id(app, "desktop_shortcut", "创建桌面快捷方式 (抽象桌宠)", true, None::<&str>)?;
+        MenuItem::with_id(app, "desktop_shortcut", "创建桌面快捷方式 (练威均桌宠)", true, None::<&str>)?;
     #[cfg(target_os = "macos")]
     let mac_input_menu = {
         let mac_reconnect = MenuItem::with_id(
@@ -207,14 +197,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
             ],
         )?
     };
-    let check_update = MenuItem::with_id(
-        app,
-        "check_update",
-        format!("检查更新 (v{})", crate::updater::CURRENT_VERSION),
-        true,
-        None::<&str>,
-    )?;
-    let quit = MenuItem::with_id(app, "quit", "退出 抽象桌宠", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "退出 练威均桌宠", true, None::<&str>)?;
 
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
@@ -223,24 +206,24 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
+            &hunger_status,
             &toggle_show,
+            &feed_file,
             &pause_guard,
             &restart_as_admin,
             &sep1,
             &click_through,
             &privacy_guard,
             &key_bubbles,
-            &sound_toggle,
             &always_on_top,
-            &breed_menu,
-            &naiwa_menu,
+            &mute_toggle,
+            &fullscreen_auto_hide,
+            &hourly_chime,
             &kb_menu,
             &scale_menu,
             &desktop_shortcut,
             &reset_pos,
             &autostart,
-            &mcp_toggle,
-            &check_update,
             &sep2,
             &quit,
         ],
@@ -250,23 +233,23 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
+            &hunger_status,
             &toggle_show,
+            &feed_file,
             &pause_guard,
             &sep1,
             &click_through,
             &privacy_guard,
             &key_bubbles,
-            &sound_toggle,
             &always_on_top,
-            &breed_menu,
-            &naiwa_menu,
+            &mute_toggle,
+            &fullscreen_auto_hide,
+            &hourly_chime,
             &kb_menu,
             &scale_menu,
             &mac_input_menu,
             &reset_pos,
             &autostart,
-            &mcp_toggle,
-            &check_update,
             &sep2,
             &quit,
         ],
@@ -276,22 +259,22 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
+            &hunger_status,
             &toggle_show,
+            &feed_file,
             &pause_guard,
             &sep1,
             &click_through,
             &privacy_guard,
             &key_bubbles,
-            &sound_toggle,
             &always_on_top,
-            &breed_menu,
-            &naiwa_menu,
+            &mute_toggle,
+            &fullscreen_auto_hide,
+            &hourly_chime,
             &kb_menu,
             &scale_menu,
             &reset_pos,
             &autostart,
-            &mcp_toggle,
-            &check_update,
             &sep2,
             &quit,
         ],
@@ -302,6 +285,30 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let icon = Image::from_bytes(include_bytes!("../icons/32x32.png"))?;
     let pause_guard_for_click = pause_guard.clone();
+
+    let hunger_for_listen = hunger_status.clone();
+    let mute_for_listen = mute_toggle.clone();
+    let fs_for_listen = fullscreen_auto_hide.clone();
+    let chime_for_listen = hourly_chime.clone();
+    let click_through_for_listen = click_through.clone();
+    let key_bubbles_for_listen = key_bubbles.clone();
+    let privacy_guard_for_listen = privacy_guard.clone();
+    let always_on_top_for_listen = always_on_top.clone();
+    let autostart_for_listen = autostart.clone();
+
+    app.listen("kuro-settings", move |event| {
+        if let Ok(s) = serde_json::from_str::<AppSettings>(event.payload()) {
+            let _ = hunger_for_listen.set_text(format_hunger_label(s.hunger));
+            let _ = mute_for_listen.set_checked(s.muted);
+            let _ = fs_for_listen.set_checked(s.fullscreen_auto_hide);
+            let _ = chime_for_listen.set_checked(s.hourly_chime);
+            let _ = click_through_for_listen.set_checked(s.click_through_locked);
+            let _ = key_bubbles_for_listen.set_checked(s.show_key_bubbles);
+            let _ = privacy_guard_for_listen.set_checked(s.privacy_password_guard);
+            let _ = always_on_top_for_listen.set_checked(s.always_on_top);
+            let _ = autostart_for_listen.set_checked(s.autostart);
+        }
+    });
 
     TrayIconBuilder::with_id("kuro-tray")
         .icon(icon)
@@ -351,6 +358,10 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                         set_pet_visible(app, !vis);
                     }
                 }
+                "feed_file" => {
+                    set_pet_visible(app, true);
+                    let _ = app.emit("pet-feed-file", ());
+                }
                 "pause_guard" => {
                     let next = !state
                         .paused_guard
@@ -362,7 +373,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     let _ = pause_guard.set_checked(next);
                     if let Some(tray) = app.tray_by_id("kuro-tray") {
                         let tip = if next {
-                            "抽象桌宠（已暂停监听 · 反作弊护航中）"
+                            "练威均桌宠（已暂停监听 · 反作弊护航中）"
                         } else {
                             default_tray_tooltip()
                         };
@@ -400,14 +411,6 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     let _ = privacy_guard.set_checked(enabled);
                     let _ = app.emit("kuro-settings", s.clone());
                 }
-                "sound_toggle" => {
-                    let mut s = state.settings.lock().unwrap();
-                    s.sound_enabled = !s.sound_enabled;
-                    let enabled = s.sound_enabled;
-                    crate::config::save_settings(&s);
-                    let _ = sound_toggle.set_checked(enabled);
-                    let _ = app.emit("kuro-settings", s.clone());
-                }
                 "always_on_top" => {
                     let (on_top, updated) = {
                         let mut s = state.settings.lock().unwrap();
@@ -420,6 +423,30 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     set_pet_always_on_top(app, on_top);
                     let _ = app.emit("kuro-settings", updated);
                 }
+                "mute_toggle" => {
+                    let mut s = state.settings.lock().unwrap();
+                    s.muted = !s.muted;
+                    let enabled = s.muted;
+                    crate::config::save_settings(&s);
+                    let _ = mute_toggle.set_checked(enabled);
+                    let _ = app.emit("kuro-settings", s.clone());
+                }
+                "fullscreen_auto_hide" => {
+                    let mut s = state.settings.lock().unwrap();
+                    s.fullscreen_auto_hide = !s.fullscreen_auto_hide;
+                    let enabled = s.fullscreen_auto_hide;
+                    crate::config::save_settings(&s);
+                    let _ = fullscreen_auto_hide.set_checked(enabled);
+                    let _ = app.emit("kuro-settings", s.clone());
+                }
+                "hourly_chime" => {
+                    let mut s = state.settings.lock().unwrap();
+                    s.hourly_chime = !s.hourly_chime;
+                    let enabled = s.hourly_chime;
+                    crate::config::save_settings(&s);
+                    let _ = hourly_chime.set_checked(enabled);
+                    let _ = app.emit("kuro-settings", s.clone());
+                }
                 "autostart" => {
                     let mut s = state.settings.lock().unwrap();
                     let next = !s.autostart;
@@ -430,39 +457,6 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                         let _ = app.emit("kuro-settings", s.clone());
                     }
                 }
-                "mcp_toggle" => {
-                    let mut s = state.settings.lock().unwrap();
-                    s.mcp_enabled = !s.mcp_enabled;
-                    let enabled = s.mcp_enabled;
-                    state
-                        .mcp_enabled
-                        .store(enabled, std::sync::atomic::Ordering::Relaxed);
-                    crate::config::save_settings(&s);
-                    let _ = mcp_toggle.set_checked(enabled);
-                    let _ = app.emit("kuro-settings", s.clone());
-                }
-                "breed_black" => apply_breed_and_save(app, "black"),
-                "breed_ragdoll" => apply_breed_and_save(app, "ragdoll"),
-                "breed_orange" => apply_breed_and_save(app, "orange-tabby"),
-                "breed_calico" => apply_breed_and_save(app, "calico"),
-                "breed_tuxedo" => apply_breed_and_save(app, "tuxedo"),
-                "breed_siamese" => apply_breed_and_save(app, "siamese"),
-                "breed_hellokitty" => apply_breed_and_save(app, "hellokitty"),
-                "breed_naiwa" => apply_breed_and_save(app, "naiwa"),
-                "naiwa_laugh" => { let _=app.emit("naiwa-reaction","laugh"); }
-                "naiwa_think" => { let _=app.emit("naiwa-reaction","think"); }
-                "naiwa_kungfu" => { let _=app.emit("naiwa-reaction","kungfu"); }
-                "naiwa_lounge" => { let _=app.emit("naiwa-reaction","lounge"); }
-                "naiwa_stop" => { let _=app.emit("naiwa-reaction","stop"); }
-                "naiwa_auto" => {
-                    let mut s=state.settings.lock().unwrap();
-                    s.naiwa_reactions_enabled=!s.naiwa_reactions_enabled;
-                    crate::config::save_settings(&s);
-                    let _=naiwa_auto.set_checked(s.naiwa_reactions_enabled);
-                    let _=app.emit("kuro-settings",s.clone());
-                }
-                "breed_ggbond" => apply_breed_and_save(app, "ggbond"),
-                "breed_dafeiyu" => apply_breed_and_save(app, "dafeiyu"),
                 "scale_25" => apply_scale_and_save(app, 0.25),
                 "scale_50" => apply_scale_and_save(app, 0.5),
                 "scale_75" => apply_scale_and_save(app, 0.75),
@@ -492,48 +486,8 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                 "mac_open_accessibility" => {
                     crate::input_hook::macos_hook::open_macos_privacy_pane("accessibility");
                 }
-                "check_update" => {
-                    let app_clone = app.clone();
-                    set_pet_visible(app, true);
-                    let _ = app_clone.emit(
-                        "kuro-update-status",
-                        crate::updater::UpdateProgressEvent {
-                            stage: "checking".to_string(),
-                            message: "正在检查新版本...".to_string(),
-                            info: None,
-                        },
-                    );
-                    std::thread::spawn(move || match crate::updater::check_latest_update() {
-                        Ok(info) => {
-                            let (stage, msg) = if info.has_update {
-                                ("available", format!("发现新版本 v{}", info.latest_version))
-                            } else {
-                                ("up_to_date", format!("已是最新版本 v{}", info.current_version))
-                            };
-                            let _ = app_clone.emit(
-                                "kuro-update-status",
-                                crate::updater::UpdateProgressEvent {
-                                    stage: stage.to_string(),
-                                    message: msg,
-                                    info: Some(info),
-                                },
-                            );
-                        }
-                        Err(err) => {
-                            let _ = app_clone.emit(
-                                "kuro-update-status",
-                                crate::updater::UpdateProgressEvent {
-                                    stage: "error".to_string(),
-                                    message: err,
-                                    info: None,
-                                },
-                            );
-                        }
-                    });
-                }
                 "reset_pos" => reset_window_position(app),
                 "quit" => {
-                    shutdown_pet_windows();
                     app.exit(0);
                 }
                 _ => {}

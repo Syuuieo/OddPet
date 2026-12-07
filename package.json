@@ -2,7 +2,7 @@
   "name": "oddpet",
   "version": "1.2.1",
   "private": true,
-  "description": "OddPet / 抽象桌宠 — typing companions based on KuroCat",
+  "description": "练威均桌宠 — 会跟着打字、鼠标互动并把文件吃进回收站的桌面小伙伴",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,7 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "build:preview": "vite build --config vite.ggbond.config.ts && node scripts/standalone-preview.mjs",
-    "test:motion": "node --test tests/motion.test.mjs tests/gaze.test.mjs tests/naiwa.test.mjs"
+    "test:motion": "node --test tests/motion.test.mjs tests/gaze.test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.2.0"

@@ -1,7 +1,7 @@
 [package]
 name = "kuro-cat-pet"
 version = "1.2.1"
-description = "OddPet desktop typing companions, based on KuroCat"
+description = "练威均桌宠 — desktop typing & file-eating companion"
 authors = ["Kevin Hao", "newsun-boki"]
 edition = "2021"
 
@@ -16,7 +16,6 @@ path = "src/main.rs"
 [features]
 default = []
 layout-108 = []
-win7 = ["tauri/custom-protocol"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

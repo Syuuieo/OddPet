@@ -1,0 +1,48 @@
+name: Build Windows
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.0
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - run: npm ci
+      - run: npm run test:motion
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - run: npm run tauri -- build --bundles nsis
+      - name: Package Windows artifacts
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          New-Item -ItemType Directory -Force release-assets, portable | Out-Null
+          $installer = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          if (!$installer) { throw 'NSIS installer missing' }
+          Copy-Item $installer.FullName "release-assets/LianWeiJunPet-v$version-windows-x64-setup.exe"
+          Copy-Item src-tauri/target/release/OddPet.exe "release-assets/OddPet.exe"
+          Copy-Item src-tauri/target/release/OddPet.exe portable/OddPet.exe
+          Copy-Item LICENSE, NOTICE.md portable/
+          Compress-Archive -Path portable/* -DestinationPath "release-assets/LianWeiJunPet-v$version-windows-x64-portable.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-build
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
